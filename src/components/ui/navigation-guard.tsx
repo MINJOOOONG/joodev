@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useRef, type ComponentProps } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
 
 const LEAVE_MESSAGE = "저장하지 않은 변경사항이 있습니다. 저장하지 않고 이동할까요?";
 const NavigationGuardContext = createContext<{
   register: (blocker: () => boolean) => () => void;
   confirmLeave: () => boolean;
 }>({
-  register: (_blocker: () => boolean): (() => void) => () => {},
+  register: () => () => {},
   confirmLeave: () => true,
 });
 
@@ -33,10 +33,7 @@ export function NavigationGuardProvider({ children }: { children: React.ReactNod
 
 export function useNavigationGuard(blocked: boolean) {
   const { register } = useContext(NavigationGuardContext);
-  const blockedRef = useRef(blocked);
-  blockedRef.current = blocked;
-
-  useEffect(() => register(() => blockedRef.current), [register]);
+  useLayoutEffect(() => register(() => blocked), [register, blocked]);
   useEffect(() => {
     if (!blocked) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {

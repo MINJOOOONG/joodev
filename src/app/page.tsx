@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -160,25 +161,22 @@ function PawPad({ size, opacity }: { size: number; opacity: number }) {
 }
 
 function IntroPawFall() {
-  const [paws, setPaws] = useState<{ id: number; x: number; size: number; opacity: number; duration: number; delay: number; sway: number; rotation: number }[]>([]);
-
-  useEffect(() => {
+  const ready = useHydrated();
+  const [paws] = useState(() => {
     const positions = [3, 10, 20, 30, 42, 55, 65, 75, 85, 95];
-    setPaws(
-      positions.map((x, i) => ({
-        id: i,
-        x: x + (Math.random() * 6 - 3),
-        size: 12 + Math.random() * 16,
-        opacity: 0.1 + Math.random() * 0.12,
-        duration: 14 + Math.random() * 12,
-        delay: Math.random() * 10,
-        sway: 10 + Math.random() * 25,
-        rotation: Math.random() * 360,
-      }))
-    );
-  }, []);
+    return positions.map((x, i) => ({
+      id: i,
+      x: x + (Math.random() * 6 - 3),
+      size: 12 + Math.random() * 16,
+      opacity: 0.1 + Math.random() * 0.12,
+      duration: 14 + Math.random() * 12,
+      delay: Math.random() * 10,
+      sway: 10 + Math.random() * 25,
+      rotation: Math.random() * 360,
+    }));
+  });
 
-  if (paws.length === 0) return null;
+  if (!ready) return null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">

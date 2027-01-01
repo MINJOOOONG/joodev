@@ -6,7 +6,7 @@ const SOUND_URL = "/sounds/meowsound.wav";
 const VOLUME = 0.35;
 const COOLDOWN_MS = 200; // prevent overlapping sounds
 
-let audioPool: HTMLAudioElement[] = [];
+const audioPool: HTMLAudioElement[] = [];
 let poolReady = false;
 
 function ensurePool() {

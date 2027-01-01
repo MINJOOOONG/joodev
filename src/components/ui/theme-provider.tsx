@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 
 type Theme = "dark" | "light";
@@ -30,13 +31,9 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setTheme(getInitialTheme());
-    setReady(true);
-  }, []);
+  const ready = useHydrated();
+  const [preference, setTheme] = useState<Theme>(getInitialTheme);
+  const theme = ready ? preference : "dark";
 
   useEffect(() => {
     if (!ready) return;

@@ -8,13 +8,11 @@ import {
 } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { Fragment, Slice } from "@tiptap/pm/model";
 
 const SIZE_PRESETS = [25, 50, 75, 100] as const;
 
 /* ── module-level drag state ── */
 let dragSourcePos: number | null = null;
-let dragSourceGalleryId: string | null = null;
 
 function ResizableImageView({
   node,
@@ -111,11 +109,10 @@ function ResizableImageView({
     (e: React.DragEvent) => {
       const pos = (typeof getPos === "function" ? getPos() : undefined) ?? -1;
       dragSourcePos = pos;
-      dragSourceGalleryId = galleryId || null;
       e.dataTransfer.setData("application/x-image-gallery", String(pos));
       e.dataTransfer.effectAllowed = "move";
     },
-    [getPos, galleryId]
+    [getPos]
   );
 
   const handleDragOver = useCallback(
@@ -208,14 +205,12 @@ function ResizableImageView({
       editor.view.dispatch(tr);
 
       dragSourcePos = null;
-      dragSourceGalleryId = null;
     },
     [editor, node, getPos, galleryId]
   );
 
   const handleDragEnd = useCallback(() => {
     dragSourcePos = null;
-    dragSourceGalleryId = null;
     setDropIndicator(null);
   }, []);
 
@@ -263,6 +258,8 @@ function ResizableImageView({
           <div className="absolute right-0 top-0 bottom-0 w-1 bg-accent-purple rounded-full z-10 pointer-events-none" />
         )}
 
+        {/* Editor previews use pasted URLs with unknown dimensions and draggable, percentage-based sizing. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={node.attrs.src as string}
           alt={(node.attrs.alt as string) || ""}
@@ -425,17 +422,12 @@ function createGalleryCleanupPlugin() {
           slice.content.firstChild?.type.name === "image" &&
           slice.content.firstChild.attrs.galleryId
         ) {
-          // Create a new slice with galleryId cleared
+          // Clear the gallery ID before inserting the node at its new position.
           const oldNode = slice.content.firstChild;
           const newNode = oldNode.type.create(
             { ...oldNode.attrs, galleryId: "" },
             oldNode.content,
             oldNode.marks
-          );
-          const newSlice = new Slice(
-            Fragment.from(newNode),
-            slice.openStart,
-            slice.openEnd
           );
 
           // Get drop position

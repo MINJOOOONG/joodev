@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useState, useRef, useEffect, useCallback } from "react";
 
 const SOUND_URL = "/sounds/민쥬쓰코딩쏭.mp3";
@@ -17,7 +18,7 @@ function savePreference(enabled: boolean) {
 export function useMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [ready, setReady] = useState(false);
+  const ready = useHydrated();
 
   useEffect(() => {
     const audio = new Audio(SOUND_URL);
@@ -25,7 +26,6 @@ export function useMusic() {
     audio.volume = VOLUME;
     audio.preload = "none";
     audioRef.current = audio;
-    setReady(true);
 
     const syncPlaying = () => setPlaying(!audio.paused);
     const onError = () => setPlaying(false);

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { useState } from "react";
 
 // Pixel-art style paw pad shape (SVG path)
 function PawPad({ size, opacity }: { size: number; opacity: number }) {
@@ -29,12 +30,11 @@ interface Paw {
 }
 
 export default function PawFall() {
-  const [paws, setPaws] = useState<Paw[]>([]);
-
-  useEffect(() => {
+  const ready = useHydrated();
+  const [paws] = useState<Paw[]>(() => {
     // 화면 전체에 고르게 분포 — 좌우 끝까지 포함
     const positions = [2, 10, 18, 28, 37, 48, 58, 67, 76, 85, 93, 98];
-    const generated: Paw[] = positions.map((x, i) => ({
+    return positions.map((x, i) => ({
       id: i,
       x: x + (Math.random() * 4 - 2),       // 약간의 랜덤 오프셋
       size: 12 + Math.random() * 24,          // 12~36px
@@ -44,10 +44,9 @@ export default function PawFall() {
       sway: 10 + Math.random() * 30,
       rotation: Math.random() * 360,
     }));
-    setPaws(generated);
-  }, []);
+  });
 
-  if (paws.length === 0) return null;
+  if (!ready) return null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">

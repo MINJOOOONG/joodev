@@ -8,14 +8,13 @@ type ViewMode = "diagram" | "code" | "both";
 export default function MermaidBlock({ code }: { code: string }) {
   const { theme } = useTheme();
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const [svg, setSvg] = useState("");
+  const [diagram, setDiagram] = useState<{ code: string; theme: typeof theme; svg: string | null } | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("diagram");
-  const [error, setError] = useState(false);
+  const svg = diagram?.code === code && diagram.theme === theme ? diagram.svg : undefined;
+  const error = svg === null;
 
   useEffect(() => {
     let cancelled = false;
-    setSvg("");
-    setError(false);
     async function render() {
       try {
         const { default: mermaid } = await import("mermaid");
@@ -39,9 +38,9 @@ export default function MermaidBlock({ code }: { code: string }) {
           },
         });
         const result = await mermaid.render(`mermaid-${id}`, code.trim());
-        if (!cancelled) setSvg(result.svg);
+        if (!cancelled) setDiagram({ code, theme, svg: result.svg });
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) setDiagram({ code, theme, svg: null });
       }
     }
     void render();
