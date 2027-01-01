@@ -19,7 +19,7 @@ Explore 페이지에서는 카테고리별 타임라인 시각화로 글을 탐�
 | Diagram | Mermaid (코드 블록 -> SVG 렌더링) |
 | Auth | JWT (jose) + 평문 비밀번호 비교 |
 | Storage | Vercel Blob (배포) / 로컬 fs (개발) |
-| Font | Galmuri (sans), JetBrains Mono (mono) |
+| Font | Mona12 (sans, `scripts/subset-fonts.py`로 분할한 woff2), JetBrains Mono (mono) |
 | VCS | GitHub (joodev) |
 | Hosting | Vercel |
 
@@ -178,7 +178,7 @@ PostForm → TipTapEditor → onUpdate (JSONContent) → onChange 콜백
 ```
 
 - 편집기와 서버에서 공개할 본문과 활동 기간을 검증한다. 공개 글에는 본문 텍스트, 이미지, YouTube 영상 중 하나 이상이 있어야 한다.
-- 편집기는 수정 요청에 현재 공개 상태를 `expectedStatus`로 보낸다. 저장된 상태가 다르면 서버가 409를 반환한다.
+- 편집기는 수정 요청에 현재 공개 상태를 `expectedStatus`로 보낸다. 마지막으로 불러오거나 저장한 시각은 `expectedUpdatedAt`으로 보낸다. 저장된 상태나 수정 시각이 다르면 서버가 409를 반환해, 다른 탭에서 저장한 내용을 덮어쓰지 않는다.
 - 발행을 취소하면 기존 주소는 유지하고 발행일은 비운다. 다시 발행한 날이 새 발행일이 된다.
 
 ### 글 조회

@@ -7,7 +7,7 @@ import { SignJWT } from "jose";
 import { NextRequest } from "next/server";
 import { PUT, DELETE } from "../src/app/api/posts/[id]/route";
 import { POST } from "../src/app/api/posts/route";
-import { formatDateRange } from "../src/lib/utils";
+import { formatDate, formatDateRange, formatShortDate } from "../src/lib/utils";
 import { prisma } from "../src/lib/db";
 
 const require = createRequire(import.meta.url);
@@ -161,6 +161,29 @@ test("unpublishing only changes visibility and stale tabs cannot update the wron
   assert.ok(stored.publishedAt);
   assert.equal((await PUT(await request({ expectedStatus: "DRAFT", title: "private" }), context)).status, 409);
   assert.equal(stored.title, initial.title);
+});
+
+test("a stale tab cannot overwrite content saved elsewhere with the same status", async () => {
+  const expectedUpdatedAt = initial.updatedAt.toISOString();
+  assert.equal((await PUT(await request({ expectedUpdatedAt, title: "First tab" }), context)).status, 200);
+  stored.updatedAt = new Date("2026-01-02T00:00:00Z");
+  assert.equal((await PUT(await request({ expectedUpdatedAt, title: "Stale tab" }), context)).status, 409);
+  assert.equal(stored.title, "First tab");
+});
+
+test("publication dates are Korean calendar days regardless of the runtime time zone", () => {
+  const originalZone = process.env.TZ;
+  try {
+    for (const zone of ["UTC", "Asia/Seoul", "America/Los_Angeles"]) {
+      process.env.TZ = zone;
+      assert.equal(formatDate("2026-12-31T15:00:00Z"), "2027년 1월 1일");
+      assert.equal(formatShortDate("2026-12-31T15:00:00Z"), "2027.01.01");
+      assert.equal(formatShortDate("2026-12-31T14:59:59Z"), "2026.12.31");
+    }
+  } finally {
+    if (originalZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalZone;
+  }
 });
 
 test("activity dates reject calendar errors and reversed ranges, including partial edits", async () => {

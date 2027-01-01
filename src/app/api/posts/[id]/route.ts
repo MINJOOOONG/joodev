@@ -63,6 +63,10 @@ export async function PUT(request: NextRequest, context: Context) {
     if (body.expectedStatus !== undefined && body.expectedStatus !== existing.status) {
       return conflict();
     }
+    // The version the editor loaded. Another tab or device may have saved since.
+    if (body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== existing.updatedAt.toISOString()) {
+      return conflict();
+    }
 
     // A partial edit must be valid in combination with the fields already saved.
     const nextStatus = status === undefined ? existing.status : status;

@@ -102,6 +102,20 @@ test("successful saves clear the warning only for the content that was saved", a
   assert.equal(body.expectedStatus, "PUBLISHED");
 });
 
+test("each save sends the version returned by the previous save", async () => {
+  const updatedAt = "2026-02-02T00:00:00.000Z";
+  const fetch = mock.method(globalThis, "fetch", async () => Response.json({ ...fixture, updatedAt }));
+  mount(<PostForm initialData={fixture} />);
+  const save = screen.getByRole("button", { name: "공개 글 업데이트" });
+  fireEvent.click(save);
+  await waitFor(() => assert.equal((save as HTMLButtonElement).disabled, false));
+  fireEvent.click(save);
+  await waitFor(() => assert.equal(fetch.mock.callCount(), 2));
+  const versions = fetch.mock.calls.map((call) =>
+    JSON.parse(String((call.arguments[1] as RequestInit).body)).expectedUpdatedAt);
+  assert.deepEqual(versions, [fixture.updatedAt, updatedAt]);
+});
+
 test("empty content cannot be saved over a published article", () => {
   const fetch = mock.method(globalThis, "fetch", async () => Response.json(fixture));
   mount(<PostForm initialData={{ ...fixture, contentJson: { type: "doc", content: [{ type: "paragraph" }] } }} />);
@@ -137,7 +151,7 @@ test("unpublishing requires confirmation, changes visibility only, and preserves
   await screen.findByText("비공개 초안");
   const request = fetch.mock.calls[0].arguments[1] as RequestInit;
   assert.equal(request.method, "PUT");
-  assert.deepEqual(JSON.parse(String(request.body)), { status: "DRAFT", expectedStatus: "PUBLISHED" });
+  assert.deepEqual(JSON.parse(String(request.body)), { status: "DRAFT", expectedStatus: "PUBLISHED", expectedUpdatedAt: fixture.updatedAt });
   assert.equal(title.value, "Unsaved");
   assert.equal(reloadEvent().defaultPrevented, true);
   fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
