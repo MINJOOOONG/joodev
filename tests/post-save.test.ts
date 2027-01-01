@@ -7,6 +7,7 @@ import { SignJWT } from "jose";
 import { NextRequest } from "next/server";
 import { PUT, DELETE } from "../src/app/api/posts/[id]/route";
 import { POST } from "../src/app/api/posts/route";
+import { formatDateRange } from "../src/lib/utils";
 import { prisma } from "../src/lib/db";
 
 const require = createRequire(import.meta.url);
@@ -112,4 +113,81 @@ test("mutation handlers reject visitors and non-admin sessions even without the 
   assert.equal((await PUT(await request({}, "reader"), context)).status, 401);
   assert.equal((await DELETE(await request({}, "reader", "DELETE"), context)).status, 401);
   assert.equal(stored.status, "PUBLISHED");
+});
+
+test("creating, publishing and updating public posts all require visible content", async () => {
+  for (const contentJson of [
+    null, {}, { type: "doc", content: [{ type: "paragraph" }] },
+    { type: "doc", content: [{ type: "heading", content: [{ type: "text", text: " \u200B " }] }] },
+    { type: "doc", content: [{ type: "bulletList", content: [{ type: "listItem" }] }] },
+    { type: "doc", content: [{ type: "image", attrs: { src: "" } }, { type: "horizontalRule" }] },
+  ]) {
+    const create = await POST(await request({ title: "New", status: "PUBLISHED", contentJson }, "admin", "POST"));
+    assert.equal(create.status, 400);
+    assert.equal((await PUT(await request({ contentJson }), context)).status, 400);
+  }
+  assert.deepEqual(stored, initial);
+
+  const empty = { type: "doc", content: [{ type: "paragraph" }] };
+  const draft = await PUT(await request({ status: "DRAFT", contentJson: empty }), context);
+  assert.equal(draft.status, 200);
+  assert.equal((await PUT(await request({ status: "PUBLISHED" }), context)).status, 400);
+  assert.equal(stored.status, "DRAFT");
+});
+
+test("media-only articles and text inside nested blocks are publishable", async () => {
+  for (const node of [
+    { type: "image", attrs: { src: "/photo.jpg" } },
+    { type: "youtube", attrs: { src: "https://youtu.be/abcdefghijk" } },
+    { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "내용" }] }] },
+  ]) {
+    const contentJson = { type: "doc", content: [node] };
+    assert.equal((await PUT(await request({ contentJson }), context)).status, 200);
+  }
+});
+
+test("unpublishing only changes visibility and stale tabs cannot update the wrong status", async () => {
+  const result = await PUT(await request({ expectedStatus: "PUBLISHED", status: "DRAFT" }), context);
+  assert.equal(result.status, 200);
+  assert.deepEqual(stored, { ...initial, status: "DRAFT", publishedAt: null });
+  assert.deepEqual(storedTags, ["existing-tag"]);
+  const stale = await PUT(await request({ expectedStatus: "PUBLISHED", title: "stale" }), context);
+  assert.equal(stale.status, 409);
+  assert.equal(stored.title, initial.title);
+  assert.equal((await PUT(await request({ status: "typo" }), context)).status, 400);
+  const publish = await PUT(await request({ expectedStatus: "DRAFT", status: "PUBLISHED" }), context);
+  assert.equal(publish.status, 200);
+  assert.equal(stored.slug, initial.slug);
+  assert.ok(stored.publishedAt);
+  assert.equal((await PUT(await request({ expectedStatus: "DRAFT", title: "private" }), context)).status, 409);
+  assert.equal(stored.title, initial.title);
+});
+
+test("activity dates reject calendar errors and reversed ranges, including partial edits", async () => {
+  for (const dates of [
+    { startDate: "2025-02-29" }, { endDate: "2026-02-30" }, { startDate: 1234 },
+    { startDate: "2026-01-01", endDate: "2025-12-31" },
+  ]) {
+    assert.equal((await POST(await request({ title: "New", ...dates }, "admin", "POST"))).status, 400);
+    assert.equal((await PUT(await request(dates), context)).status, 400);
+  }
+  assert.deepEqual(stored, initial);
+  const date = "2024-02-29";
+  assert.equal((await PUT(await request({ startDate: date, endDate: date }), context)).status, 200);
+  assert.equal((await PUT(await request({ endDate: "2024-02-28" }), context)).status, 400);
+  assert.equal((await PUT(await request({ startDate: "2024-03-01" }), context)).status, 400);
+  assert.equal((await PUT(await request({ endDate: null }), context)).status, 200);
+  assert.equal(stored.startDate?.toISOString(), "2024-02-29T00:00:00.000Z");
+  assert.equal(stored.endDate, null);
+});
+
+test("activity periods keep calendar days and support one-sided and same-day entries", () => {
+  const first = new Date("2025-12-31");
+  const last = new Date("2026-01-01");
+  assert.equal(formatDateRange(first, last), "2025.12.31 ~ 2026.01.01");
+  assert.equal(formatDateRange(first, first), "2025.12.31");
+  assert.equal(formatDateRange(first, null), "2025.12.31부터");
+  assert.equal(formatDateRange(null, last), "2026.01.01까지");
+  assert.equal(formatDateRange(null, null), "");
+  assert.equal(formatDateRange(last, first), "");
 });

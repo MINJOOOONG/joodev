@@ -24,15 +24,14 @@ export function formatDate(date: Date | string): string {
 }
 
 export function formatDateRange(start?: Date | string | null, end?: Date | string | null): string {
-  if (!start) return "";
-  const fmt = (d: Date | string) => {
-    const date = new Date(d);
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${m}/${day}`;
-  };
-  if (!end) return fmt(start);
-  return `${fmt(start)} - ${fmt(end)}`;
+  // Activity dates are stored at UTC midnight and should display as entered.
+  const day = (date: Date | string) => new Date(date).toISOString().slice(0, 10).replaceAll("-", ".");
+  if (!start) return end ? `${day(end)}까지` : "";
+  if (!end) return `${day(start)}부터`;
+  const first = day(start);
+  const last = day(end);
+  if (last < first) return ""; // Legacy posts can contain reversed dates.
+  return first === last ? first : `${first} ~ ${last}`;
 }
 
 export function truncate(str: string, length: number): string {

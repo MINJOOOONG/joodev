@@ -1,24 +1,17 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-
-interface PostItem {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  coverUrl: string | null;
-  category: string;
-  publishedAt: string | null;
-  createdAt: string;
-  tags: string[];
-}
+import { postListHref } from "@/components/ui/post-pagination";
+import type { PublicPostSummary as PostItem } from "@/lib/public-posts";
 
 interface ExploreContentProps {
   posts: PostItem[];
+  categories: { name: string; count: number }[];
+  activeCategory?: string;
+  page: number;
 }
 
 function formatShortDate(dateStr: string) {
@@ -43,35 +36,7 @@ const CATEGORY_ACCENT: Record<string, string> = {
   Experiences: "bg-yellow-400",
 };
 
-export default function ExploreContent({ posts }: ExploreContentProps) {
-  const categories = useMemo(() => {
-    const grouped = new Map<string, PostItem[]>();
-    for (const post of posts) {
-      const cat = post.category;
-      if (!grouped.has(cat)) grouped.set(cat, []);
-      grouped.get(cat)!.push(post);
-    }
-
-    const entries = Array.from(grouped.entries());
-    const daily = entries.find(([cat]) => cat === "Daily");
-    const rest = entries
-      .filter(([cat]) => cat !== "Daily")
-      .sort((a, b) => b[1].length - a[1].length);
-
-    return daily ? [daily, ...rest] : rest;
-  }, [posts]);
-
-  const [activeCategory, setActiveCategory] = useState<string>(
-    categories[0]?.[0] ?? ""
-  );
-
-  /* Reset content key to re-trigger entrance animation on category change */
-  const [contentKey, setContentKey] = useState(0);
-  const handleCategoryChange = (cat: string) => {
-    setActiveCategory(cat);
-    setContentKey((k) => k + 1);
-  };
-
+export default function ExploreContent({ posts, categories, activeCategory, page }: ExploreContentProps) {
   if (categories.length === 0) {
     return (
       <p className="text-center text-sm text-content-faint">
@@ -80,8 +45,6 @@ export default function ExploreContent({ posts }: ExploreContentProps) {
     );
   }
 
-  const activePosts =
-    categories.find(([cat]) => cat === activeCategory)?.[1] ?? [];
   const isDaily = activeCategory === "Daily";
 
   return (
@@ -89,14 +52,16 @@ export default function ExploreContent({ posts }: ExploreContentProps) {
       {/* ── Category filter tabs ── */}
       <div className="flex justify-center mb-12">
         <div className="inline-flex flex-wrap justify-center gap-1 sm:gap-1.5 p-1 rounded-xl bg-surface/50">
-          {categories.map(([category, catPosts]) => {
+          {categories.map(({ name: category, count }) => {
             const isActive = activeCategory === category;
             const dotColor = CATEGORY_ACCENT[category] ?? "bg-content-faint";
 
             return (
-              <button
+              <Link
                 key={category}
-                onClick={() => handleCategoryChange(category)}
+                href={postListHref("/explore", category)}
+                aria-current={isActive ? "true" : undefined}
+                scroll={false}
                 className={cn(
                   "relative flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium tracking-tight rounded-lg transition-all duration-250",
                   isActive
@@ -118,20 +83,20 @@ export default function ExploreContent({ posts }: ExploreContentProps) {
                     isActive ? "text-content-muted" : "text-content-ghost"
                   )}
                 >
-                  {catPosts.length}
+                  {count}
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>
       </div>
 
       {/* ── Content area with entrance animation ── */}
-      <div key={contentKey} className="animate-fade-in-up">
+      <div key={`${activeCategory}-${page}`} className="animate-fade-in-up">
         {isDaily ? (
-          <DailyGrid posts={activePosts} />
+          <DailyGrid posts={posts} />
         ) : (
-          <PostList posts={activePosts} />
+          <PostList posts={posts} />
         )}
       </div>
     </div>
@@ -142,36 +107,18 @@ export default function ExploreContent({ posts }: ExploreContentProps) {
    Stagger entrance hook
    ───────────────────────────────────────────── */
 
-function useStagger(count: number, baseDelay = 60) {
-  const [visible, setVisible] = useState<boolean[]>([]);
-  const ref = useRef(false);
+// The category/page key remounts this list for each navigation.
+function useStagger(count: number, delay: number) {
+  const [visibleCount, setVisibleCount] = useState(0);
 
   useEffect(() => {
-    ref.current = true;
-    const arr = new Array(count).fill(false);
-    setVisible(arr);
+    const timers = Array.from({ length: count }, (_, index) =>
+      setTimeout(() => setVisibleCount(index + 1), index * delay)
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [count, delay]);
 
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let i = 0; i < count; i++) {
-      timers.push(
-        setTimeout(() => {
-          if (!ref.current) return;
-          setVisible((prev) => {
-            const next = [...prev];
-            next[i] = true;
-            return next;
-          });
-        }, i * baseDelay)
-      );
-    }
-
-    return () => {
-      ref.current = false;
-      timers.forEach(clearTimeout);
-    };
-  }, [count, baseDelay]);
-
-  return visible;
+  return visibleCount;
 }
 
 /* ─────────────────────────────────────────────
@@ -235,7 +182,7 @@ const PHONE_VARIANTS: PhoneVariant[] = [
    ───────────────────────────────────────────── */
 
 function DailyGrid({ posts }: { posts: PostItem[] }) {
-  const visible = useStagger(posts.length, 80);
+  const visibleCount = useStagger(posts.length, 80);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7 max-w-[640px] mx-auto">
@@ -244,8 +191,8 @@ function DailyGrid({ posts }: { posts: PostItem[] }) {
           key={post.id}
           className="transition-all duration-[450ms] ease-out"
           style={{
-            opacity: visible[i] ? 1 : 0,
-            transform: visible[i] ? "translateY(0)" : "translateY(20px)",
+            opacity: i < visibleCount ? 1 : 0,
+            transform: i < visibleCount ? "translateY(0)" : "translateY(20px)",
           }}
         >
           <PhoneCard post={post} variant={PHONE_VARIANTS[i % PHONE_VARIANTS.length]} />
@@ -355,7 +302,7 @@ function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant })
 
               {/* Tags + date — pushed to bottom */}
               <div className="flex items-center gap-1 mt-auto flex-wrap overflow-hidden shrink-0">
-                {post.tags.slice(0, 3).map((tag) => (
+                {post.tags.slice(0, 3).map(({ name: tag }) => (
                   <span
                     key={tag}
                     className="px-1.5 py-0.5 text-[8px] font-mono font-medium tracking-wider rounded bg-surface-overlay/50 text-content-muted border border-surface-border/30 truncate max-w-[80px]"
@@ -385,7 +332,7 @@ function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant })
    ───────────────────────────────────────────── */
 
 function PostList({ posts }: { posts: PostItem[] }) {
-  const visible = useStagger(posts.length, 40);
+  const visibleCount = useStagger(posts.length, 40);
 
   return (
     <ul>
@@ -394,8 +341,8 @@ function PostList({ posts }: { posts: PostItem[] }) {
           key={post.id}
           className="transition-all duration-300 ease-out"
           style={{
-            opacity: visible[i] ? 1 : 0,
-            transform: visible[i] ? "translateY(0)" : "translateY(8px)",
+            opacity: i < visibleCount ? 1 : 0,
+            transform: i < visibleCount ? "translateY(0)" : "translateY(8px)",
           }}
         >
           <Link

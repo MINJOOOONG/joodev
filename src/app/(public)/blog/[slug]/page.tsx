@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getPostBySlug } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateRange } from "@/lib/utils";
 import PostRenderer from "@/components/ui/post-renderer";
 import Link from "next/link";
 import Image from "next/image";
@@ -51,6 +51,7 @@ export default async function PostDetailPage({ params }: Props) {
   const post = await getPostBySlug(slug);
 
   if (!post) notFound();
+  const activityPeriod = formatDateRange(post.startDate, post.endDate);
 
   return (
     <article className="animate-fade-in-up">
@@ -129,6 +130,12 @@ export default async function PostDetailPage({ params }: Props) {
             </div>
             <PostActions postId={post.id} />
           </div>
+          {activityPeriod && (
+            <dl className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <dt className="font-semibold text-content-2">활동 기간</dt>
+              <dd className="tabular-nums text-content-3">{activityPeriod}</dd>
+            </dl>
+          )}
         </div>
 
         {/* Content */}

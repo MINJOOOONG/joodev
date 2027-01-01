@@ -1,38 +1,19 @@
-"use client";
-
-import { useState, useMemo } from "react";
+import Link from "next/link";
 import BlogCard from "@/components/ui/blog-card";
 import { SleepingCat } from "@/components/ui/cat-icon";
+import PostPagination, { postListHref } from "@/components/ui/post-pagination";
+import type { PublicPostPage } from "@/lib/public-posts";
 
-interface Post {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  coverUrl: string | null;
-  category: string;
-  publishedAt: Date | string | null;
-  createdAt: Date | string;
-  tags: { name: string }[];
-}
-
-interface BlogListClientProps {
-  posts: Post[];
+interface BlogListProps extends PublicPostPage {
   categories: string[];
-  initialCategory: string | null;
+  activeCategory: string | null;
 }
 
 const DAILY_CATEGORY = "Daily";
 
-export default function BlogListClient({ posts, categories, initialCategory }: BlogListClientProps) {
-  const [activeCategory, setActiveCategory] = useState<string | null>(
-    initialCategory && categories.includes(initialCategory) ? initialCategory : null
-  );
-
-  const filtered = useMemo(
-    () => activeCategory ? posts.filter((p) => p.category === activeCategory) : posts,
-    [posts, activeCategory]
-  );
+export default function BlogList({ posts, categories, activeCategory, total, page, pageCount }: BlogListProps) {
+  const articles = posts.filter((post) => post.category !== DAILY_CATEGORY);
+  const daily = posts.filter((post) => post.category === DAILY_CATEGORY);
 
   return (
     <section className="mx-auto max-w-5xl px-4 sm:px-6 py-12 sm:py-16">
@@ -45,7 +26,7 @@ export default function BlogListClient({ posts, categories, initialCategory }: B
           Blog
         </h1>
         <p className="mt-2 text-sm text-content-muted font-mono">
-          {filtered.length} {filtered.length === 1 ? "post" : "posts"}
+          {total} {total === 1 ? "post" : "posts"}
           {activeCategory && (
             <span className="text-accent-purple/60"> in {activeCategory}</span>
           )}
@@ -54,24 +35,25 @@ export default function BlogListClient({ posts, categories, initialCategory }: B
 
       {/* Category filter */}
       {categories.length > 0 && (
-        <div className="mb-8 flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+        <nav aria-label="카테고리" className="mb-8 flex flex-wrap gap-2">
+          {[null, ...categories].map((cat) => (
+            <Link
+              key={cat ?? ""}
+              href={postListHref("/blog", cat)}
+              aria-current={activeCategory === cat ? "true" : undefined}
               className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 border ${
                 activeCategory === cat
                   ? "bg-accent-purple/15 text-accent-purple border-accent-purple/30"
                   : "bg-surface-raised text-content-3 border-surface-border hover:border-surface-border-light hover:text-content-2"
               }`}
             >
-              {cat}
-            </button>
+              {cat ?? "전체"}
+            </Link>
           ))}
-        </div>
+        </nav>
       )}
 
-      {filtered.length === 0 ? (
+      {posts.length === 0 ? (
         <div className="card py-16 text-center">
           <SleepingCat className="mx-auto mb-4" />
           <p className="text-content-3 font-medium">조용한 밤이에요...</p>
@@ -80,56 +62,53 @@ export default function BlogListClient({ posts, categories, initialCategory }: B
       ) : (
         <>
           {/* List view for non-Daily posts */}
-          {filtered.some((p) => p.category !== DAILY_CATEGORY) && (
+          {articles.length > 0 && (
             <div className="card mb-8 divide-y-0 px-5">
-              {filtered
-                .filter((p) => p.category !== DAILY_CATEGORY)
-                .map((post) => (
+              {articles.map((post) => (
+                <BlogCard
+                  key={post.id}
+                  id={post.id}
+                  slug={post.slug}
+                  title={post.title}
+                  excerpt={post.excerpt}
+                  category={post.category}
+                  publishedAt={post.publishedAt ?? post.createdAt}
+                  tags={post.tags}
+                  variant="list"
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Card grid for Daily posts */}
+          {daily.length > 0 && (
+            <>
+              {articles.length > 0 && (
+                <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-purple/50 font-mono">
+                  Daily
+                </h2>
+              )}
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {daily.map((post) => (
                   <BlogCard
                     key={post.id}
                     id={post.id}
                     slug={post.slug}
                     title={post.title}
                     excerpt={post.excerpt}
+                    coverUrl={post.coverUrl}
                     category={post.category}
                     publishedAt={post.publishedAt ?? post.createdAt}
                     tags={post.tags}
-                    variant="list"
+                    variant="card"
                   />
                 ))}
-            </div>
-          )}
-
-          {/* Card grid for Daily posts */}
-          {filtered.some((p) => p.category === DAILY_CATEGORY) && (
-            <>
-              {filtered.some((p) => p.category !== DAILY_CATEGORY) && (
-                <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-purple/50 font-mono">
-                  Daily
-                </h2>
-              )}
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filtered
-                  .filter((p) => p.category === DAILY_CATEGORY)
-                  .map((post) => (
-                    <BlogCard
-                      key={post.id}
-                      id={post.id}
-                      slug={post.slug}
-                      title={post.title}
-                      excerpt={post.excerpt}
-                      coverUrl={post.coverUrl}
-                      category={post.category}
-                      publishedAt={post.publishedAt ?? post.createdAt}
-                      tags={post.tags}
-                      variant="card"
-                    />
-                  ))}
               </div>
             </>
           )}
         </>
       )}
+      <PostPagination path="/blog" category={activeCategory} page={page} pageCount={pageCount} />
     </section>
   );
 }

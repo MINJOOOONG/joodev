@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/db";
-import BlogListClient from "./blog-list-client";
+import { getPublicCategories, getPublicPostPage, type PostListParams } from "@/lib/public-posts";
+import BlogList from "./blog-list-client";
 
 export const revalidate = 60;
 
@@ -8,28 +8,18 @@ export const metadata = {
   description: "모든 블로그 게시글 목록",
 };
 
-interface Props {
-  searchParams: Promise<{ category?: string }>;
-}
-
-export default async function BlogListPage({ searchParams }: Props) {
-  const { category } = await searchParams;
-
-  const posts = await prisma.post.findMany({
-    where: { status: "PUBLISHED" },
-    orderBy: { publishedAt: "desc" },
-    include: { tags: true },
-  });
-
-  const categories = Array.from(
-    new Set(posts.map((p) => p.category).filter(Boolean))
-  );
+export default async function BlogListPage({ searchParams }: { searchParams: Promise<PostListParams> }) {
+  const { category, page } = await searchParams;
+  const categories = await getPublicCategories();
+  const selected = categories.find(({ name }) => name && name === category);
+  const total = selected?.count ?? categories.reduce((sum, group) => sum + group.count, 0);
+  const results = await getPublicPostPage(selected?.name, total, page);
 
   return (
-    <BlogListClient
-      posts={posts}
-      categories={categories}
-      initialCategory={category ?? null}
+    <BlogList
+      {...results}
+      categories={categories.map(({ name }) => name).filter(Boolean)}
+      activeCategory={selected?.name ?? null}
     />
   );
 }

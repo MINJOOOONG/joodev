@@ -7,11 +7,16 @@ import { formatDate } from "@/lib/utils";
 import { SleepingCat } from "@/components/ui/cat-icon";
 import { useToast } from "@/components/ui/toast";
 import AdminLoadError from "@/components/ui/admin-load-error";
-import { requestAdmin, isAdminPostList, AdminApiError, type AdminPostSummary } from "@/lib/admin-api";
+import { getAdminPosts, requestAdmin, AdminApiError, type AdminPostSummary } from "@/lib/admin-api";
+import { getPagination } from "@/lib/pagination";
 
 export default function AdminPostsPage() {
   const [posts, setPosts] = useState<AdminPostSummary[]>([]);
+  const [total, setTotal] = useState(0);
+  const [requestedPage, setPage] = useState(1);
+  const { page, pageCount } = getPagination(String(requestedPage), total);
   const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AdminApiError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -19,13 +24,25 @@ export default function AdminPostsPage() {
   const { toast } = useToast();
 
   useEffect(() => {
+    if (search.trim() === query) return;
+    const timer = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, query]);
+
+  useEffect(() => {
     const controller = new AbortController();
     async function fetchPosts() {
       setLoading(true);
       setError(null);
       try {
-        const data = await requestAdmin("/api/posts?scope=admin", { signal: controller.signal }, isAdminPostList);
-        if (!controller.signal.aborted) setPosts(data);
+        const data = await getAdminPosts(requestedPage, query, controller.signal);
+        if (!controller.signal.aborted) {
+          setPosts(data.posts);
+          setTotal(data.total);
+        }
       } catch (error) {
         if (!controller.signal.aborted) setError(error as AdminApiError);
       } finally {
@@ -34,14 +51,16 @@ export default function AdminPostsPage() {
     }
     void fetchPosts();
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [requestedPage, query, reloadKey]);
 
   async function handleDelete(id: string, title: string) {
     if (deletingId || !confirm(`"${title}" 게시글을 삭제하시겠습니까?`)) return;
     setDeletingId(id);
     try {
       await requestAdmin(`/api/posts/${id}`, { method: "DELETE" });
-      setPosts((prev) => prev.filter((p) => p.id !== id));
+      // Refill the page, or go back if its last article was removed.
+      if (posts.length === 1 && page > 1) setPage(page - 1);
+      else setReloadKey((key) => key + 1);
       toast("삭제되었습니다.", "success");
     } catch (error) {
       toast((error as AdminApiError).message, "error");
@@ -49,12 +68,6 @@ export default function AdminPostsPage() {
       setDeletingId(null);
     }
   }
-
-  const filtered = posts.filter(
-    (p) =>
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.tags.some((t) => t.name.toLowerCase().includes(search.toLowerCase()))
-  );
 
   return (
     <>
@@ -67,7 +80,7 @@ export default function AdminPostsPage() {
               게시글 관리
             </h1>
             <p className="mt-0.5 text-sm text-content-muted">
-              총 {posts.length}개의 게시글
+              {query ? "검색 결과" : "총"} {total}개의 게시글
             </p>
           </div>
           <Link href="/admin/posts/new" className="btn-primary">
@@ -86,6 +99,8 @@ export default function AdminPostsPage() {
             </svg>
             <input
               type="text"
+              aria-label="제목 또는 태그로 검색"
+              disabled={deletingId !== null}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="제목 또는 태그로 검색..."
@@ -105,14 +120,14 @@ export default function AdminPostsPage() {
           </div>
         ) : error ? (
           <AdminLoadError error={error} onRetry={() => setReloadKey((key) => key + 1)} />
-        ) : filtered.length === 0 ? (
+        ) : posts.length === 0 ? (
           <div className="card py-16 text-center">
             <SleepingCat className="mx-auto mb-4" />
             <p className="text-sm text-content-3 font-medium">
-              {search ? "검색 결과가 없어요..." : "아직 게시글이 없어요..."}
+              {query ? "검색 결과가 없어요..." : "아직 게시글이 없어요..."}
             </p>
             <p className="text-xs text-content-muted mt-1">
-              {search ? "다른 키워드로 검색해 보세요." : "새 글을 작성해 보세요!"}
+              {query ? "다른 키워드로 검색해 보세요." : "새 글을 작성해 보세요!"}
             </p>
           </div>
         ) : (
@@ -141,7 +156,7 @@ export default function AdminPostsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border/50">
-                {filtered.map((post) => (
+                {posts.map((post) => (
                   <tr key={post.id} className="hover:bg-surface-raised/30 transition-colors duration-150">
                     <td className="px-5 py-4">
                       <Link
@@ -189,7 +204,7 @@ export default function AdminPostsPage() {
                         </Link>
                         <button
                           onClick={() => handleDelete(post.id, post.title)}
-                          disabled={deletingId !== null}
+                          disabled={deletingId !== null || search.trim() !== query}
                           className="btn-danger"
                         >
                           {deletingId === post.id ? "삭제 중..." : "삭제"}
@@ -202,7 +217,15 @@ export default function AdminPostsPage() {
             </table>
           </div>
         )}
-
+        {!loading && !error && pageCount > 1 && (
+          <nav aria-label="게시글 목록 페이지" className="mt-6 flex items-center justify-center gap-4">
+            <button type="button" className="btn-secondary" disabled={page === 1 || deletingId !== null}
+              onClick={() => setPage(page - 1)}>이전</button>
+            <span aria-live="polite" className="text-sm text-content-muted">{page} / {pageCount}</span>
+            <button type="button" className="btn-secondary" disabled={page === pageCount || deletingId !== null}
+              onClick={() => setPage(page + 1)}>다음</button>
+          </nav>
+        )}
       </div>
     </>
   );

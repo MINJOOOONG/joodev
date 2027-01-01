@@ -46,12 +46,12 @@ blog/
 │   │   │   │   └── page.tsx       # 랜딩 페이지 (히어로 + 고양이 애니메이션 + 플로팅 태그)
 │   │   │   ├── blog/
 │   │   │   │   ├── page.tsx       # 블로그 목록 (서버)
-│   │   │   │   ├── blog-list-client.tsx  # 목록 클라이언트 필터링
+│   │   │   │   ├── blog-list-client.tsx  # 목록과 카테고리 링크 (서버)
 │   │   │   │   └── [slug]/
 │   │   │   │       └── page.tsx   # 게시글 상세
 │   │   │   └── explore/
 │   │   │       ├── page.tsx       # Explore 페이지 (서버 데이터 페칭)
-│   │   │       └── explore-client.tsx  # 타임라인 SVG + 갤러리/리스트 뷰
+│   │   │       └── explore-content.tsx  # 카테고리별 갤러리와 글 목록
 │   │   ├── admin/                 # 관리자 페이지 (인증 필요)
 │   │   │   ├── layout.tsx         # ToastProvider 포함
 │   │   │   ├── login/
@@ -171,27 +171,22 @@ PostForm → TipTapEditor → onUpdate (JSONContent) → onChange 콜백
                         → 이미지 D&D → POST /api/upload → URL 반환
                         → 이미지 리사이즈 + 갤러리 그룹핑
         → 활동 기간 입력 (startDate, endDate)
-        → "저장" 클릭 → DRAFT로 저장
-        → "발행" 클릭 → PUBLISHED로 저장
-        → POST or PUT /api/posts → Prisma → Neon PostgreSQL
+        → 초안 저장 → DRAFT
+        → 발행 또는 공개 글 업데이트 → PUBLISHED
+        → 발행 취소 → 저장된 글을 DRAFT로 전환하고 미저장 변경사항은 편집기에 유지
+        → POST /api/posts 또는 PUT /api/posts/:id → Prisma → Neon PostgreSQL
 ```
+
+- 편집기와 서버에서 공개할 본문과 활동 기간을 검증한다. 공개 글에는 본문 텍스트, 이미지, YouTube 영상 중 하나 이상이 있어야 한다.
+- 편집기는 수정 요청에 현재 공개 상태를 `expectedStatus`로 보낸다. 저장된 상태가 다르면 서버가 409를 반환한다.
+- 발행을 취소하면 기존 주소는 유지하고 발행일은 비운다. 다시 발행한 날이 새 발행일이 된다.
 
 ### 글 조회
-```
-[SSR] page.tsx → prisma.post.findMany({ status: "PUBLISHED" })
-              → revalidate: 60초 (ISR)
-              → BlogCard 또는 PostRenderer 렌더링
-              → Mermaid 코드 블록 → SVG 다이어그램 변환 (클라이언트)
-```
 
-### Explore 타임라인
-```
-[SSR] explore/page.tsx → 카테고리별 게시글 집계 + 목록 조회
-                       → revalidate: 60초
-[Client] explore-client.tsx → SVG 베지어 커브 타임라인 렌더링
-                            → 카테고리 노드 클릭 → 필터링된 게시글 표시
-                            → Daily: 앨범 그리드 / 기타: 카드 리스트
-```
+- `/blog`와 `/explore`는 URL의 `category`와 `page`로 공개 글을 필터링하고 페이지당 12개씩 조회한다. 카테고리를 바꾸면 첫 페이지로 이동한다.
+- `/explore`는 기본으로 Daily를 보여 준다. Daily 글이 없으면 글이 가장 많은 카테고리를 선택한다. `/explore/[category]` 책장도 페이지당 12개씩 표시한다.
+- 글 상세에서는 본문과 선택 입력한 활동 기간을 표시한다. Mermaid 코드 블록은 브라우저에서 다이어그램으로 변환한다.
+- `GET /api/posts?page=2&q=QA`는 제목 또는 태그로 검색한 결과의 두 번째 페이지를 배열로 반환한다. 전체 일치 건수는 `X-Total-Count` 헤더에서 읽는다. 목록에는 `contentJson`과 `images`가 없으므로 본문은 상세 API에서 조회한다.
 
 ## File Upload
 
@@ -229,9 +224,9 @@ PostForm → TipTapEditor → onUpdate (JSONContent) → onChange 콜백
 | POST | `/api/auth/login` | No | 로그인 (rate limited) |
 | DELETE | `/api/auth/login` | No | 로그아웃 |
 | GET | `/api/auth/check` | No | 세션 확인 |
-| GET | `/api/posts` | Optional | 글 목록 (admin: 전체, public: PUBLISHED) |
+| GET | `/api/posts` | Optional | 글 요약 12개씩 조회 (관리자는 초안 포함, 방문자는 공개 글만) |
 | POST | `/api/posts` | Yes | 글 생성 |
-| GET | `/api/posts/:id` | Yes | 글 상세 |
+| GET | `/api/posts/:id` | Optional | 글 상세 (초안은 관리자만 조회) |
 | PUT | `/api/posts/:id` | Yes | 글 수정 (images, category, startDate, endDate 포함) |
 | DELETE | `/api/posts/:id` | Yes | 글 삭제 |
 | POST | `/api/upload` | Yes | 파일 업로드 (이미지/영상, 50MB 제한) |

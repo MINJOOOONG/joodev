@@ -3,18 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-
-/* ─── Types ─── */
-interface Post {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  coverUrl: string | null;
-  publishedAt: string | null;
-  createdAt: string;
-  tags: { name: string }[];
-}
+import PostPagination, { postListHref } from "@/components/ui/post-pagination";
+import type { PublicPostPage, PublicPostSummary as Post } from "@/lib/public-posts";
 
 /* ─── Pixel-style category colors (선명한 도트 느낌) ─── */
 const CAT_COLORS: Record<string, { bg: string; spine: string; accent: string }> = {
@@ -392,12 +382,11 @@ function PixelStar({ x, y, delay }: { x: string; y: string; delay: string }) {
 /* ═══════════════════════════════════════════════════════
    CategoryShelf — 메인 레이아웃
    ═══════════════════════════════════════════════════════ */
-interface CategoryShelfProps {
+interface CategoryShelfProps extends PublicPostPage {
   category: string;
-  posts: Post[];
 }
 
-export default function CategoryShelf({ category, posts }: CategoryShelfProps) {
+export default function CategoryShelf({ category, posts, total, page, pageCount }: CategoryShelfProps) {
   const colors = getColors(category);
 
   const byYear = new Map<number, Post[]>();
@@ -419,7 +408,7 @@ export default function CategoryShelf({ category, posts }: CategoryShelfProps) {
       {/* Header */}
       <div className="relative mb-12 sm:mb-16 mx-auto max-w-5xl px-4 sm:px-6">
         <Link
-          href="/explore"
+          href={postListHref("/explore", category, page)}
           className="group inline-flex items-center gap-1.5 text-sm font-bold transition-colors duration-200 mb-6"
           style={{ color: colors.bg }}
         >
@@ -439,7 +428,7 @@ export default function CategoryShelf({ category, posts }: CategoryShelfProps) {
             className="px-2 py-1 text-[11px] font-bold text-white"
             style={{ background: colors.accent, boxShadow: `2px 2px 0 rgba(0,0,0,0.2)` }}
           >
-            {posts.length} books
+            {total} {total === 1 ? "book" : "books"}
           </span>
         </div>
         <p className="mt-2 text-sm text-content-muted">책장에서 읽고 싶은 책을 골라보세요!</p>
@@ -484,6 +473,7 @@ export default function CategoryShelf({ category, posts }: CategoryShelfProps) {
           </div>
         ))}
       </div>
+      <PostPagination path={`/explore/${category.toLowerCase()}`} page={page} pageCount={pageCount} />
     </section>
   );
 }

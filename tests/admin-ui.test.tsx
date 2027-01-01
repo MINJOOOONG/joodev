@@ -78,7 +78,7 @@ test("edits made during a save remain dirty after the earlier save completes", a
   const router = mount(<PostForm initialData={fixture} />);
   const title = screen.getByPlaceholderText("게시글 제목을 입력하세요");
   fireEvent.change(title, { target: { value: "Submitted title" } });
-  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  fireEvent.click(screen.getByRole("button", { name: "공개 글 업데이트" }));
   fireEvent.change(title, { target: { value: "Newer unsaved title" } });
   await act(async () => finish(Response.json({ ...fixture, title: "Submitted title" })));
   assert.ok(screen.getByText("변경사항 있음"));
@@ -92,13 +92,93 @@ test("successful saves clear the warning only for the content that was saved", a
   const fetch = mock.method(globalThis, "fetch", async () => Response.json(fixture));
   mount(<PostForm initialData={fixture} />);
   fireEvent.change(screen.getByPlaceholderText("게시글 제목을 입력하세요"), { target: { value: "Changed title" } });
-  fireEvent.click(screen.getByRole("button", { name: "저장" }));
-  await screen.findByText("저장되었습니다.");
+  fireEvent.click(screen.getByRole("button", { name: "공개 글 업데이트" }));
+  await screen.findByText("공개 글을 업데이트했습니다.");
   assert.equal(reloadEvent().defaultPrevented, false);
   assert.equal(screen.queryByText("변경사항 있음"), null);
   const body = JSON.parse(String((fetch.mock.calls[0].arguments[1] as RequestInit).body));
   assert.equal(body.title, "Changed title");
   assert.equal(body.status, undefined);
+  assert.equal(body.expectedStatus, "PUBLISHED");
+});
+
+test("empty content cannot be saved over a published article", () => {
+  const fetch = mock.method(globalThis, "fetch", async () => Response.json(fixture));
+  mount(<PostForm initialData={{ ...fixture, contentJson: { type: "doc", content: [{ type: "paragraph" }] } }} />);
+  fireEvent.click(screen.getByRole("button", { name: "공개 글 업데이트" }));
+  assert.ok(screen.getByText("본문 내용을 입력해주세요."));
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("an empty new article can only be saved as a draft", async () => {
+  const fetch = mock.method(globalThis, "fetch", async () => Response.json({ ...fixture, status: "DRAFT" }));
+  const router = mount(<PostForm />);
+  fireEvent.change(screen.getByPlaceholderText("게시글 제목을 입력하세요"), { target: { value: "Draft" } });
+  fireEvent.click(screen.getByRole("button", { name: "발행" }));
+  assert.equal(fetch.mock.callCount(), 0);
+  fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+  await screen.findByText("초안을 저장했습니다.");
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal((fetch.mock.calls[0].arguments[1] as RequestInit).method, "POST");
+  assert.equal(router.replace.mock.callCount(), 1);
+});
+
+test("unpublishing requires confirmation, changes visibility only, and preserves unsaved edits", async () => {
+  const confirm = mock.method(window, "confirm", () => false);
+  const fetch = mock.method(globalThis, "fetch", async () => Response.json({ ...fixture, status: "DRAFT" }));
+  mount(<PostForm initialData={fixture} />);
+  const title = screen.getByPlaceholderText("게시글 제목을 입력하세요") as HTMLInputElement;
+  fireEvent.change(title, { target: { value: "Unsaved" } });
+  fireEvent.click(screen.getByRole("button", { name: "발행 취소" }));
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.ok(screen.getByText("공개 중"));
+  confirm.mock.mockImplementation(() => true);
+  fireEvent.click(screen.getByRole("button", { name: "발행 취소" }));
+  await screen.findByText("비공개 초안");
+  const request = fetch.mock.calls[0].arguments[1] as RequestInit;
+  assert.equal(request.method, "PUT");
+  assert.deepEqual(JSON.parse(String(request.body)), { status: "DRAFT", expectedStatus: "PUBLISHED" });
+  assert.equal(title.value, "Unsaved");
+  assert.equal(reloadEvent().defaultPrevented, true);
+  fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+  await screen.findByText("초안을 저장했습니다.");
+  const saved = JSON.parse(String((fetch.mock.calls[1].arguments[1] as RequestInit).body));
+  assert.equal(saved.expectedStatus, "DRAFT");
+  assert.equal(saved.status, undefined);
+  assert.equal(saved.title, "Unsaved");
+  assert.equal(reloadEvent().defaultPrevented, false);
+});
+
+test("edits made while publishing remain local and the next save is visibly public", async () => {
+  let finish!: (response: Response) => void;
+  const fetch = mock.method(globalThis, "fetch", async () => new Promise<Response>((resolve) => { finish = resolve; }));
+  const router = mount(<PostForm initialData={{ ...fixture, status: "DRAFT" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "발행" }));
+  const body = JSON.parse(String((fetch.mock.calls[0].arguments[1] as RequestInit).body));
+  assert.equal(body.status, "PUBLISHED");
+  assert.equal(body.expectedStatus, "DRAFT");
+  fireEvent.change(screen.getByPlaceholderText("게시글 제목을 입력하세요"), { target: { value: "New edit" } });
+  await act(async () => finish(Response.json(fixture)));
+  assert.ok(screen.getByRole("button", { name: "공개 글 업데이트" }));
+  assert.equal(router.push.mock.callCount(), 0);
+  assert.equal(reloadEvent().defaultPrevented, true);
+});
+
+test("reversed activity dates block draft saving and publishing until corrected", async () => {
+  const fetch = mock.method(globalThis, "fetch", async () => Response.json(fixture));
+  const router = mount(<PostForm initialData={{ ...fixture, status: "DRAFT" }} />);
+  fireEvent.change(screen.getByLabelText("활동 시작일"), { target: { value: "2026-05-02" } });
+  const endDate = screen.getByLabelText("활동 종료일");
+  fireEvent.change(endDate, { target: { value: "2026-05-01" } });
+  assert.ok(screen.getByRole("alert"));
+  fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+  fireEvent.click(screen.getByRole("button", { name: "발행" }));
+  assert.equal(fetch.mock.callCount(), 0);
+  fireEvent.change(endDate, { target: { value: "2026-05-02" } });
+  assert.equal(screen.queryByRole("alert"), null);
+  fireEvent.click(screen.getByRole("button", { name: "발행" }));
+  await screen.findByText("글이 발행되었습니다.");
+  assert.equal(router.push.mock.callCount(), 1);
 });
 
 test("a failed admin list stops loading, shows recovery UI, and retry loads the actual table", async () => {
@@ -144,4 +224,53 @@ test("the edit page can retry a failed load and opens the correct post form", as
   const title = await screen.findByPlaceholderText("게시글 제목을 입력하세요");
   assert.equal((title as HTMLInputElement).value, fixture.title);
   assert.equal(screen.queryByRole("alert"), null);
+});
+
+function mockPaginatedList() {
+  const requests: URLSearchParams[] = [];
+  let deleted = false;
+  mock.method(globalThis, "fetch", async (url: string, options?: RequestInit) => {
+    if (options?.method === "DELETE") {
+      deleted = true;
+      return Response.json({ success: true });
+    }
+    const params = new URL(url, window.location.origin).searchParams;
+    requests.push(params);
+    const title = params.has("q") ? "Server result" : `Page ${params.get("page")}`;
+    return Response.json([{ ...fixture, title }], {
+      headers: { "X-Total-Count": params.has("q") ? "1" : deleted ? "12" : "13" },
+    });
+  });
+  return requests;
+}
+
+test("admin search queries all posts and returns to page one", async () => {
+  const requests = mockPaginatedList();
+  mount(<AdminPostsPage />);
+  await screen.findByRole("link", { name: "Page 1" });
+  assert.ok(screen.getByText("총 13개의 게시글"));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  await screen.findByRole("link", { name: "Page 2" });
+  fireEvent.change(screen.getByRole("textbox", { name: "제목 또는 태그로 검색" }), {
+    target: { value: "QA & 리뷰" },
+  });
+  await screen.findByRole("link", { name: "Server result" });
+  assert.deepEqual(requests.map((params) => Object.fromEntries(params)), [
+    { scope: "admin", page: "1" },
+    { scope: "admin", page: "2" },
+    { scope: "admin", page: "1", q: "QA & 리뷰" },
+  ]);
+  assert.equal(screen.queryByRole("button", { name: "다음" }), null);
+});
+
+test("deleting the last item on page two refetches page one", async () => {
+  mock.method(window, "confirm", () => true);
+  mockPaginatedList();
+  mount(<AdminPostsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "다음" }));
+  await screen.findByRole("link", { name: "Page 2" });
+  fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+  await screen.findByRole("link", { name: "Page 1" });
+  assert.ok(screen.getByText("총 12개의 게시글"));
+  assert.equal(screen.queryByRole("button", { name: "다음" }), null);
 });

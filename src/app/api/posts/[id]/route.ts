@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getDateRangeError, getPostError } from "@/lib/post-validation";
 import { generateSlug } from "@/lib/utils";
 import { isAdminRequest } from "@/lib/session";
 import { revalidatePostPages } from "@/lib/revalidate-posts";
@@ -32,6 +33,13 @@ export async function GET(request: NextRequest, context: Context) {
   }
 }
 
+function conflict() {
+  return NextResponse.json(
+    { error: "다른 곳에서 글이 변경되었습니다. 편집 내용을 복사한 후 새로고침해주세요." },
+    { status: 409 }
+  );
+}
+
 // PUT /api/posts/[id]
 export async function PUT(request: NextRequest, context: Context) {
   if (!(await isAdminRequest(request))) {
@@ -52,6 +60,28 @@ export async function PUT(request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 
+    if (body.expectedStatus !== undefined && body.expectedStatus !== existing.status) {
+      return conflict();
+    }
+
+    // A partial edit must be valid in combination with the fields already saved.
+    const nextStatus = status === undefined ? existing.status : status;
+    const error = getPostError(
+      title === undefined ? existing.title : title,
+      nextStatus,
+      contentJson === undefined ? existing.contentJson : contentJson
+    );
+    if (error) return NextResponse.json({ error }, { status: 400 });
+
+    // Let authors take down a legacy post even if its dates need fixing.
+    if (nextStatus === "PUBLISHED" || startDate !== undefined || endDate !== undefined) {
+      const dateError = getDateRangeError(
+        startDate === undefined ? existing.startDate?.toISOString().slice(0, 10) ?? null : startDate,
+        endDate === undefined ? existing.endDate?.toISOString().slice(0, 10) ?? null : endDate
+      );
+      if (dateError) return NextResponse.json({ error: dateError }, { status: 400 });
+    }
+
     // A published URL is permanent, including when its title is edited.
     let slug = existing.slug;
     if (!slug) {
@@ -64,13 +94,7 @@ export async function PUT(request: NextRequest, context: Context) {
       }
     }
 
-    // Handle publishedAt
-    let publishedAt = existing.publishedAt;
-    if (status === "PUBLISHED" && !existing.publishedAt) {
-      publishedAt = new Date();
-    } else if (status === "DRAFT") {
-      publishedAt = null;
-    }
+    const publishedAt = nextStatus === "PUBLISHED" ? existing.publishedAt ?? new Date() : null;
 
     const tagData = tags === undefined ? undefined
       : Array.from(new Set((tags as string[]).map((name) => name.trim()).filter(Boolean)))
@@ -79,19 +103,20 @@ export async function PUT(request: NextRequest, context: Context) {
     const post = await prisma.$transaction(async (tx) => {
       if (tagData !== undefined) await tx.tag.deleteMany({ where: { postId: id } });
       return tx.post.update({
-        where: { id },
+        // Guard against a change between validation and this transaction.
+        where: { id, updatedAt: existing.updatedAt, status: existing.status },
         data: {
-          title: title ?? existing.title,
+          title,
           slug,
-          excerpt: excerpt ?? existing.excerpt,
-          contentJson: contentJson ?? existing.contentJson,
-          coverUrl: coverUrl !== undefined ? coverUrl : existing.coverUrl,
-          images: Array.isArray(images) ? images : existing.images,
-          category: category !== undefined ? category : existing.category,
-          status: status ? (status === "PUBLISHED" ? "PUBLISHED" : "DRAFT") : existing.status,
+          excerpt: excerpt ?? undefined,
+          contentJson: contentJson ?? undefined,
+          coverUrl,
+          images: Array.isArray(images) ? images : undefined,
+          category,
+          status: nextStatus,
           publishedAt,
-          startDate: startDate !== undefined ? (startDate ? new Date(startDate) : null) : existing.startDate,
-          endDate: endDate !== undefined ? (endDate ? new Date(endDate) : null) : existing.endDate,
+          startDate: startDate === undefined ? undefined : startDate ? new Date(startDate) : null,
+          endDate: endDate === undefined ? undefined : endDate ? new Date(endDate) : null,
           tags: tagData === undefined ? undefined : { create: tagData },
         },
         include: { tags: true },
@@ -102,6 +127,7 @@ export async function PUT(request: NextRequest, context: Context) {
 
     return NextResponse.json(post);
   } catch (err) {
+    if (err instanceof Error && "code" in err && err.code === "P2025") return conflict();
     console.error("Update post error:", err);
     return NextResponse.json(
       { error: "Failed to update post" },

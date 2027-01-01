@@ -33,6 +33,22 @@ export async function requestAdmin<T>(
   options: RequestInit = {},
   validate?: (value: unknown) => value is T
 ): Promise<T> {
+  return (await requestAdminResponse(url, options, validate)).data;
+}
+
+export async function getAdminPosts(page: number, search: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ scope: "admin", page: String(page) });
+  if (search) params.set("q", search);
+  const { data, headers } = await requestAdminResponse(`/api/posts?${params}`, { signal }, isAdminPostList);
+  const total = Number(headers.get("X-Total-Count") ?? data.length);
+  return { posts: data, total };
+}
+
+async function requestAdminResponse<T>(
+  url: string,
+  options: RequestInit,
+  validate?: (value: unknown) => value is T
+): Promise<{ data: T; headers: Headers }> {
   const controller = new AbortController();
   let timedOut = false;
   const onAbort = () => controller.abort();
@@ -57,7 +73,7 @@ export async function requestAdmin<T>(
     if (validate && !validate(data)) {
       throw new AdminApiError("게시글 응답이 올바르지 않습니다. 다시 시도해주세요.", 502);
     }
-    return data as T;
+    return { data: data as T, headers: response.headers };
   } catch (error) {
     if (options.signal?.aborted) throw error;
     if (timedOut) throw new AdminApiError("응답이 지연되고 있습니다. 다시 시도해주세요.", 408);

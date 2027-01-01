@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useLayoutEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import type { JSONContent } from "@tiptap/react";
 import { useToast } from "@/components/ui/toast";
+import { getDateRangeError, getPostError } from "@/lib/post-validation";
 import { uploadMedia } from "@/lib/upload-client";
 import { useNavigationGuard } from "@/components/ui/navigation-guard";
 
@@ -19,6 +20,7 @@ const TipTapEditor = dynamic(() => import("./tiptap-editor"), {
 });
 
 const MAX_IMAGES = 10;
+type SaveAction = "save" | "publish" | "unpublish";
 
 const CATEGORIES = [
   "Uncategorized",
@@ -67,43 +69,39 @@ export default function PostForm({ initialData }: PostFormProps) {
   const [content, setContent] = useState<JSONContent>(
     initialData?.contentJson ?? { type: "doc", content: [{ type: "paragraph" }] }
   );
-  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState(initialData?.status ?? "DRAFT");
+  const [pendingAction, setPendingAction] = useState<SaveAction | null>(null);
   const [uploading, setUploading] = useState(false);
   const [editorUploading, setEditorUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [postId, setPostId] = useState(initialData?.id);
   const isEdit = !!postId;
+  const isPublished = status === "PUBLISHED";
+  const busy = !!pendingAction || uploading || editorUploading;
+  const dateError = getDateRangeError(startDate || null, endDate || null);
   const snapshot = JSON.stringify({ title, excerpt, category, tags, images, coverUrl, startDate, endDate, content });
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   const latestSnapshot = useRef(snapshot);
-  latestSnapshot.current = snapshot;
+  useLayoutEffect(() => { latestSnapshot.current = snapshot; }, [snapshot]);
   const isDirty = snapshot !== savedSnapshot;
-  useNavigationGuard(isDirty || saving || uploading || editorUploading);
+  useNavigationGuard(isDirty || busy);
   const handleContentChange = useCallback((json: JSONContent) => setContent(json), []);
 
   const handleSave = useCallback(
-    async (publish: boolean) => {
-      if (!title.trim()) {
-        toast("제목을 입력해주세요.", "error");
-        return;
-      }
-
-      if (publish) {
-        const hasContent =
-          content?.content?.some(
-            (node) =>
-              node.type !== "paragraph" ||
-              (node.content && node.content.length > 0)
-          ) ?? false;
-
-        if (!hasContent) {
-          toast("본문 내용을 입력해주세요.", "error");
+    async (action: SaveAction) => {
+      const unpublish = action === "unpublish";
+      if (unpublish) {
+        if (!window.confirm("발행을 취소하고 글을 비공개 초안으로 전환할까요? 편집 중인 내용은 따로 저장해야 합니다.")) return;
+      } else {
+        const error = getPostError(title, action === "publish" ? "PUBLISHED" : status, content) ?? dateError;
+        if (error) {
+          toast(error, "error");
           return;
         }
       }
 
-      setSaving(true);
+      setPendingAction(action);
       const submittedSnapshot = snapshot;
 
       try {
@@ -114,15 +112,16 @@ export default function PostForm({ initialData }: PostFormProps) {
 
         const finalCoverUrl = coverUrl || images[0] || null;
 
-        const body = {
+        // Unpublishing only changes visibility. Keep unsaved edits local.
+        const body = unpublish ? { status: "DRAFT", expectedStatus: status } : {
           title,
           excerpt,
           contentJson: content,
           coverUrl: finalCoverUrl,
           images,
           category,
-          // Ordinary saves preserve the server's current publication status.
-          ...(publish ? { status: "PUBLISHED" } : {}),
+          ...(isEdit ? { expectedStatus: status } : {}),
+          ...(action === "publish" ? { status: "PUBLISHED" } : {}),
           tags: tagList,
           startDate: startDate || null,
           endDate: endDate || null,
@@ -145,6 +144,11 @@ export default function PostForm({ initialData }: PostFormProps) {
 
         const data = await res.json();
         setPostId(data.id);
+        setStatus(data.status);
+        if (unpublish) {
+          toast("발행을 취소했습니다. 이제 비공개 초안입니다.", "success");
+          return;
+        }
         setSavedSnapshot(submittedSnapshot);
 
         // Edits made while the request was pending still need to be saved.
@@ -153,23 +157,20 @@ export default function PostForm({ initialData }: PostFormProps) {
           return;
         }
 
-        // Navigate first for instant feel, then clean up state
-        if (publish && data.slug) {
+        if (action === "publish" && data.slug) {
           toast("글이 발행되었습니다.", "success");
           router.push(`/blog/${data.slug}`);
-        } else if (!isEdit) {
-          router.replace(`/admin/posts/${data.id}/edit`);
-          toast("저장되었습니다.", "success");
         } else {
-          toast("저장되었습니다.", "success");
+          if (!isEdit) router.replace(`/admin/posts/${data.id}/edit`);
+          toast(isPublished ? "공개 글을 업데이트했습니다." : "초안을 저장했습니다.", "success");
         }
       } catch {
         toast("저장에 실패했습니다.", "error");
       } finally {
-        setSaving(false);
+        setPendingAction(null);
       }
     },
-    [title, excerpt, content, coverUrl, images, tags, startDate, endDate, isEdit, postId, router, toast, category, snapshot]
+    [title, excerpt, content, coverUrl, images, tags, startDate, endDate, dateError, status, isPublished, isEdit, postId, router, toast, category, snapshot]
   );
 
   const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -225,33 +226,38 @@ export default function PostForm({ initialData }: PostFormProps) {
   return (
     <div className="space-y-5">
       {/* Header actions */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          {isEdit && (
-            <span className="inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              수정 중
-            </span>
-          )}
+          <span className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+            isPublished ? "bg-accent-mint/10 text-accent-mint border-accent-mint/20"
+              : "bg-surface-raised text-content-3 border-surface-border"
+          }`}>
+            {isPublished ? "공개 중" : "비공개 초안"}
+          </span>
           {isDirty && (
             <span className="text-xs text-content-muted">변경사항 있음</span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
-            onClick={() => handleSave(false)}
-            disabled={saving || uploading || editorUploading}
+            onClick={() => handleSave(isPublished ? "unpublish" : "save")}
+            disabled={busy}
             className="btn-secondary px-3 py-1.5 text-xs"
           >
-            저장
+            {isPublished
+              ? (pendingAction === "unpublish" ? "취소 중..." : "발행 취소")
+              : (pendingAction === "save" ? "저장 중..." : "초안 저장")}
           </button>
           <button
             type="button"
-            onClick={() => handleSave(true)}
-            disabled={saving || uploading || editorUploading}
+            onClick={() => handleSave(isPublished ? "save" : "publish")}
+            disabled={busy}
             className="btn-primary px-4 py-1.5 text-xs"
           >
-            {saving ? "저장 중..." : "발행"}
+            {isPublished
+              ? (pendingAction === "save" ? "업데이트 중..." : "공개 글 업데이트")
+              : (pendingAction === "publish" ? "발행 중..." : "발행")}
           </button>
         </div>
       </div>
@@ -298,13 +304,17 @@ export default function PostForm({ initialData }: PostFormProps) {
       </div>
 
       {/* Activity Date Range */}
-      <div>
-        <label className="block text-sm font-semibold text-content-3 mb-1.5">
+      <fieldset>
+        <legend className="block text-sm font-semibold text-content-3 mb-1.5">
           활동 기간 <span className="text-content-muted font-normal">(선택)</span>
-        </label>
-        <div className="flex items-center gap-3">
+        </legend>
+        <div className="flex flex-wrap items-center gap-3">
           <input
             type="date"
+            aria-label="활동 시작일"
+            aria-invalid={!!dateError}
+            aria-describedby={dateError ? "activity-date-error" : undefined}
+            max={endDate || undefined}
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             className="input-field w-auto text-sm"
@@ -312,6 +322,10 @@ export default function PostForm({ initialData }: PostFormProps) {
           <span className="text-content-muted text-sm">~</span>
           <input
             type="date"
+            aria-label="활동 종료일"
+            aria-invalid={!!dateError}
+            aria-describedby={dateError ? "activity-date-error" : undefined}
+            min={startDate || undefined}
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
             className="input-field w-auto text-sm"
@@ -326,7 +340,12 @@ export default function PostForm({ initialData }: PostFormProps) {
             </button>
           )}
         </div>
-      </div>
+        {dateError && (
+          <p id="activity-date-error" role="alert" className="mt-2 text-sm text-red-500">
+            {dateError}
+          </p>
+        )}
+      </fieldset>
 
       {/* Cover Image */}
       <div>

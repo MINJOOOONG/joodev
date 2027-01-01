@@ -11,7 +11,7 @@
 - [x] Vercel read-only 파일시스템 감지 및 에러 처리
 - [x] PUT API에 images, category, startDate, endDate 필드 추가
 - [x] 제목 필수 검증 추가
-- [x] 발행 시 본문 내용 존재 검증 추가
+- [x] 발행 및 공개 글 업데이트 시 편집기와 서버에서 빈 본문 차단
 
 ### UX 개선
 - [x] 토스트 알림 시스템 구현 (success/error/info)
@@ -19,7 +19,7 @@
 - [x] 미저장 이탈 경고 (beforeunload)
 - [x] dirty state 추적 (변경사항 있음 표시)
 - [x] 에디터 업로드 진행률 표시 (XHR progress bar)
-- [x] 활동 기간 입력 (시작일/종료일, 선택 사항, 초기화 버튼)
+- [x] 활동 기간 입력, 날짜 순서 검증 및 상세 페이지 표시 (시작일과 종료일은 선택 사항)
 
 ### 에디터 기능
 - [x] 코드 블록 언어 선택 (JavaScript, TypeScript, Java, Python, Bash, HTML, Mermaid)
@@ -43,7 +43,7 @@
 ### 방향 변경 사항
 - [x] 자동저장(auto-save) 기능 제거
 - [x] 프리뷰 모드 제거
-- [x] 글 저장은 "저장"(DRAFT) + "발행"(PUBLISHED) 2버튼 방식
+- [x] 초안에서는 "초안 저장"과 "발행", 공개 글에서는 "발행 취소"와 "공개 글 업데이트" 제공
 - [x] 영상 직접 업로드 제거 -> YouTube 임베드로 통일 (최대 5개)
 
 ---

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
+import { getPublicCategories, getPublicPostPage, type PostListParams } from "@/lib/public-posts";
+import PostPagination from "@/components/ui/post-pagination";
 import Link from "next/link";
 import ExploreContent from "./explore-content";
 
@@ -10,29 +11,16 @@ export const metadata: Metadata = {
   description: "카테고리별 글을 둘러보세요.",
 };
 
-export default async function ExplorePage() {
-  const posts = await prisma.post.findMany({
-    where: { status: "PUBLISHED" },
-    orderBy: { publishedAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      excerpt: true,
-      coverUrl: true,
-      category: true,
-      publishedAt: true,
-      createdAt: true,
-      tags: { select: { name: true } },
-    },
+export default async function ExplorePage({ searchParams }: { searchParams: Promise<PostListParams> }) {
+  const { category, page: requestedPage } = await searchParams;
+  const categories = await getPublicCategories();
+  categories.sort((a, b) => {
+    if (a.name === "Daily") return -1;
+    if (b.name === "Daily") return 1;
+    return b.count - a.count;
   });
-
-  const serialized = posts.map((p) => ({
-    ...p,
-    publishedAt: p.publishedAt?.toISOString() ?? null,
-    createdAt: p.createdAt.toISOString(),
-    tags: p.tags.map((t) => t.name),
-  }));
+  const selected = categories.find(({ name }) => name === category) ?? categories[0];
+  const { posts, page, pageCount } = await getPublicPostPage(selected?.name, selected?.count ?? 0, requestedPage);
 
   return (
     <section className="py-14 sm:py-20">
@@ -47,7 +35,8 @@ export default async function ExplorePage() {
       </div>
 
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <ExploreContent posts={serialized} />
+        <ExploreContent posts={posts} categories={categories} activeCategory={selected?.name} page={page} />
+        <PostPagination path="/explore" category={selected?.name} page={page} pageCount={pageCount} />
       </div>
 
       {/* Footer link */}

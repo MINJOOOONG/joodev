@@ -40,6 +40,7 @@ const draft: typeof published = {
 const posts = [published, draft];
 const originalFindUnique = prisma.post.findUnique;
 const originalFindMany = prisma.post.findMany;
+const originalCount = prisma.post.count;
 
 before(() => {
   process.env.SESSION_SECRET = secret;
@@ -51,11 +52,15 @@ before(() => {
   prisma.post.findMany = (async ({ where }: { where?: Prisma.PostWhereInput }) =>
     posts.filter((post) => !where?.status || post.status === where.status)
   ) as unknown as typeof prisma.post.findMany;
+  prisma.post.count = (async ({ where }: Prisma.PostCountArgs) =>
+    posts.filter((post) => !where?.status || post.status === where.status).length
+  ) as unknown as typeof prisma.post.count;
 });
 
 after(() => {
   prisma.post.findUnique = originalFindUnique;
   prisma.post.findMany = originalFindMany;
+  prisma.post.count = originalCount;
   if (originalSecret === undefined) delete process.env.SESSION_SECRET;
   else process.env.SESSION_SECRET = originalSecret;
 });
@@ -111,7 +116,46 @@ test("a missing article returns the same response as a private draft", async () 
 
 test("public lists contain published articles only", async () => {
   const response = await listPosts(request("/api/posts"));
+  assert.equal(response.headers.get("X-Total-Count"), "1");
   assert.deepEqual((await response.json()).map((post: Post) => post.id), [published.id]);
+});
+
+test("search and pagination use the same visibility filter, selecting summaries only", async () => {
+  const count = prisma.post.count;
+  const findMany = prisma.post.findMany;
+  try {
+    let countWhere: Prisma.PostWhereInput | undefined;
+    let query: Prisma.PostFindManyArgs = {};
+    prisma.post.count = (async ({ where }: Prisma.PostCountArgs) => {
+      countWhere = where;
+      return 25;
+    }) as unknown as typeof prisma.post.count;
+    prisma.post.findMany = (async (args: Prisma.PostFindManyArgs) => {
+      query = args;
+      return [];
+    }) as unknown as typeof prisma.post.findMany;
+
+    for (const admin of [true, false]) {
+      const response = await listPosts(request(
+        `/api/posts?page=2&q=QA_100%25${admin ? "&scope=admin" : ""}`, admin ? await token() : undefined
+      ));
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("X-Total-Count"), "25");
+      assert.deepEqual(query.where, countWhere);
+      assert.equal(query.where?.status, admin ? undefined : "PUBLISHED");
+      const filter = { contains: "QA\\_100\\%", mode: "insensitive" };
+      assert.deepEqual(query.where?.OR, [{ title: filter }, { tags: { some: { name: filter } } }]);
+      assert.equal(query.take, 12);
+      assert.equal(query.skip, 12);
+      assert.deepEqual(query.orderBy, [{ updatedAt: "desc" }, { id: "desc" }]);
+      assert.ok(query.select?.tags);
+      assert.equal(query.select?.contentJson, undefined);
+      assert.equal(query.select?.images, undefined);
+    }
+  } finally {
+    prisma.post.count = count;
+    prisma.post.findMany = findMany;
+  }
 });
 
 test("admin lists include drafts while non-admin sessions do not", async () => {
