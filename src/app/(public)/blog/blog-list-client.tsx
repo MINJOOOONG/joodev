@@ -2,6 +2,7 @@ import Link from "next/link";
 import BlogCard from "@/components/ui/blog-card";
 import { SleepingCat } from "@/components/ui/cat-icon";
 import PostPagination, { postListHref } from "@/components/ui/post-pagination";
+import { categoryLabel } from "@/lib/site";
 import type { PublicPostPage } from "@/lib/public-posts";
 
 interface BlogListProps extends PublicPostPage {
@@ -28,7 +29,7 @@ export default function BlogList({ posts, categories, activeCategory, total, pag
         <p className="mt-2 text-sm text-content-muted font-mono">
           {total} {total === 1 ? "post" : "posts"}
           {activeCategory && (
-            <span className="text-accent-purple/60"> in {activeCategory}</span>
+            <span className="text-accent-purple/60"> in {categoryLabel(activeCategory)}</span>
           )}
         </p>
       </div>
@@ -47,7 +48,7 @@ export default function BlogList({ posts, categories, activeCategory, total, pag
                   : "bg-surface-raised text-content-3 border-surface-border hover:border-surface-border-light hover:text-content-2"
               }`}
             >
-              {cat ?? "전체"}
+              {cat ? categoryLabel(cat) : "전체"}
             </Link>
           ))}
         </nav>
@@ -63,7 +64,7 @@ export default function BlogList({ posts, categories, activeCategory, total, pag
         <>
           {/* List view for non-Daily posts */}
           {articles.length > 0 && (
-            <div className="card mb-8 divide-y-0 px-5">
+            <div className="card mb-8 overflow-hidden">
               {articles.map((post) => (
                 <BlogCard
                   key={post.id}

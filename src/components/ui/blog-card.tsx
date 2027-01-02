@@ -48,9 +48,9 @@ const BlogCard = memo(function BlogCard({
 
   if (variant === "list") {
     return (
-      <article className="group relative flex items-start gap-4 py-4 border-b border-surface-border/40 last:border-b-0 pl-3 hover:bg-accent-purple/[0.02] transition-colors duration-200 -ml-3 rounded-lg">
+      <article className="group relative flex items-start gap-4 border-b border-surface-border/60 px-5 py-5 last:border-b-0 hover:bg-accent-purple/[0.04] transition-colors duration-200">
         {/* Left accent bar */}
-        <div className="absolute left-0 top-[20%] bottom-[20%] w-[2px] rounded-full bg-transparent group-hover:bg-accent-purple/40 transition-colors duration-200" />
+        <div className="absolute inset-y-0 left-0 w-[2px] bg-transparent group-hover:bg-accent-purple/40 transition-colors duration-200" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             {(category && category !== "Uncategorized") && (
@@ -59,22 +59,25 @@ const BlogCard = memo(function BlogCard({
               </span>
             )}
             <time
-              className="text-xs text-content-faint font-mono"
+              className="text-xs text-content-faint"
               dateTime={new Date(publishedAt).toISOString()}
             >
               {formatDate(publishedAt)}
             </time>
           </div>
 
-          <Link href={`/blog/${slug}`}>
-            <h2 className="text-[15px] font-bold leading-snug text-heading group-hover:text-accent-purple transition-colors duration-200 line-clamp-1">
+          {/* The link covers the whole row; admin buttons sit above it. */}
+          <Link href={`/blog/${slug}`} className="after:absolute after:inset-0">
+            <h2 className="text-base font-bold leading-snug text-heading group-hover:text-accent-purple transition-colors duration-200 line-clamp-2 sm:line-clamp-1">
               {title}
             </h2>
           </Link>
 
-          <p className="mt-1 text-sm leading-relaxed text-content-muted line-clamp-1">
-            {excerpt}
-          </p>
+          {excerpt && (
+            <p className="mt-1 text-sm leading-relaxed text-content-muted line-clamp-2 sm:line-clamp-1">
+              {excerpt}
+            </p>
+          )}
 
           {tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -85,9 +88,9 @@ const BlogCard = memo(function BlogCard({
           )}
         </div>
 
-        <div className="flex items-center gap-2 pt-1 shrink-0">
+        <div className="flex items-center gap-2 self-center shrink-0">
           {isAuthenticated && (
-            <>
+            <div className="relative z-10 flex items-center gap-2">
               <Link
                 href={`/admin/posts/${id}/edit`}
                 className="text-xs font-medium text-content-muted hover:text-accent-purple transition-colors duration-200"
@@ -100,18 +103,11 @@ const BlogCard = memo(function BlogCard({
               >
                 삭제
               </button>
-              <span className="h-3 w-px bg-surface-border/40" />
-            </>
+              </div>
           )}
-          <Link
-            href={`/blog/${slug}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-accent-purple/60 group-hover:text-accent-purple transition-colors duration-200"
-          >
-            Read
-            <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-            </svg>
-          </Link>
+          <svg aria-hidden="true" className="h-4 w-4 text-content-faint transition duration-200 group-hover:translate-x-0.5 group-hover:text-accent-purple" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
         </div>
       </article>
     );
@@ -172,7 +168,7 @@ const BlogCard = memo(function BlogCard({
 
         <div className="flex items-center justify-between pt-3">
           <time
-            className="text-xs text-content-faint font-mono"
+            className="text-xs text-content-faint"
             dateTime={new Date(publishedAt).toISOString()}
           >
             {formatDate(publishedAt)}

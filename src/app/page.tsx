@@ -110,24 +110,24 @@ function PixelLaptop() {
   return (
     <svg width="80" height="48" viewBox="0 0 10 6" shapeRendering="crispEdges">
       {/* 화면 — 약간 기울어진 느낌 */}
-      <rect x="1" y="0" width="8" height="4" fill="#334155" opacity="0.5" />
+      <rect x="1" y="0" width="8" height="4" fill="#334155" />
       {/* 화면 안쪽 */}
-      <rect x="2" y="1" width="6" height="2" fill="#6366f1" opacity="0.25" />
+      <rect x="2" y="1" width="6" height="2" fill="#312e81" />
       {/* 코드 줄 */}
-      <rect x="2" y="1" width="3" height="1" fill="#a78bfa" opacity="0.4" />
-      <rect x="2" y="2" width="4" height="1" fill="#34d399" opacity="0.3" />
+      <rect x="2" y="1" width="3" height="1" fill="#a78bfa" />
+      <rect x="2" y="2" width="4" height="1" fill="#34d399" />
       {/* 화면 반사 */}
       <rect x="6" y="1" width="1" height="1" fill="#a5b4fc" opacity="0.15" className="intro-sparkle-slow" />
 
       {/* 키보드 베이스 */}
-      <rect x="0" y="4" width="10" height="2" fill="#475569" opacity="0.4" />
-      <rect x="1" y="4" width="8" height="1" fill="#64748b" opacity="0.15" />
+      <rect x="0" y="4" width="10" height="2" fill="#475569" />
+      <rect x="1" y="4" width="8" height="1" fill="#64748b" />
       {/* 키 패턴 */}
-      <rect x="2" y="4" width="1" height="1" fill="#94a3b8" opacity="0.12" />
-      <rect x="4" y="4" width="1" height="1" fill="#94a3b8" opacity="0.12" />
-      <rect x="6" y="4" width="1" height="1" fill="#94a3b8" opacity="0.12" />
+      <rect x="2" y="4" width="1" height="1" fill="#cbd5e1" />
+      <rect x="4" y="4" width="1" height="1" fill="#cbd5e1" />
+      <rect x="6" y="4" width="1" height="1" fill="#cbd5e1" />
       {/* 트랙패드 */}
-      <rect x="4" y="5" width="2" height="1" fill="#94a3b8" opacity="0.08" />
+      <rect x="4" y="5" width="2" height="1" fill="#94a3b8" />
     </svg>
   );
 }
@@ -222,7 +222,7 @@ export default function IntroPage() {
       <IntroPawFall />
 
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-accent-purple/[0.02] via-transparent to-accent-purple/[0.03]" />
-      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-accent-purple/8" />
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-accent-purple/10" />
 
       {/* ─── 장면 ─── */}
       <div className="relative z-10 flex flex-col items-center animate-fade-in-up px-4">
@@ -242,12 +242,12 @@ export default function IntroPage() {
         <div className="relative">
 
           {/* 창문 — 왼쪽 대각선 뒤, 고양이와 적당히 떨어짐 */}
-          <div className="pointer-events-none absolute z-0 -top-20 -left-36 sm:-left-48">
+          <div className="pointer-events-none absolute z-0 hidden sm:block -top-10 -left-56">
             <PixelWindow />
           </div>
 
           {/* 어항 — 오른쪽 아래, 고양이와 적당히 떨어짐 */}
-          <div className="pointer-events-none absolute z-[1] bottom-2 -right-24 sm:-right-32">
+          <div className="pointer-events-none absolute z-[1] bottom-0 -right-10 origin-bottom-right scale-75 sm:bottom-2 sm:-right-32 sm:scale-100">
             <PixelFishBowl />
           </div>
 

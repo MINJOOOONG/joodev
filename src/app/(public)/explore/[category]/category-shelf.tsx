@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PostPagination, { postListHref } from "@/components/ui/post-pagination";
+import { categoryLabel } from "@/lib/site";
 import { formatShortDate } from "@/lib/utils";
 import type { PublicPostPage, PublicPostSummary as Post } from "@/lib/public-posts";
 
@@ -54,7 +55,7 @@ function CoverBook({ post, colors }: { post: Post; colors: { bg: string; spine: 
     <Link
       href={`/blog/${post.slug}`}
       className="relative flex-shrink-0 cursor-pointer group"
-      style={{ width: 140, paddingLeft: 14 }}
+      style={{ width: 150, paddingLeft: 14 }}
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
     >
@@ -391,7 +392,7 @@ export default function CategoryShelf({ category, posts, total, page, pageCount 
 
   const byYear = new Map<number, Post[]>();
   for (const p of posts) {
-    const y = new Date(p.publishedAt ?? p.createdAt).getFullYear();
+    const y = Number(formatShortDate(p.publishedAt ?? p.createdAt).slice(0, 4));
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y)!.push(p);
   }
@@ -421,7 +422,7 @@ export default function CategoryShelf({ category, posts, total, page, pageCount 
             className="text-3xl sm:text-4xl font-extrabold tracking-tight"
             style={{ color: colors.bg }}
           >
-            {category}
+            {categoryLabel(category)}
           </h1>
           {/* 픽셀 뱃지 */}
           <span

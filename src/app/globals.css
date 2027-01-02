@@ -8,6 +8,8 @@
    Theme CSS Variables (Dark = default)
    ============================================= */
 :root {
+  color-scheme: dark;
+
   /* Background */
   --color-bg: 20 20 20;
   --color-bg-code: 17 17 17;
@@ -24,20 +26,21 @@
   --color-heading: 255 255 255;
   --color-text-1: 229 229 229;
   --color-text-2: 212 212 212;
-  --color-text-3: 163 163 163;
-  --color-text-muted: 107 114 128;
-  --color-text-faint: 75 85 99;
-  --color-text-ghost: 55 65 81;
+  --color-text-3: 184 184 190;
+  --color-text-muted: 160 160 170;
+  --color-text-faint: 138 138 150;
+  --color-text-ghost: 130 130 142;
 
   /* Accent */
   --color-accent: 167 139 250;
+  --color-on-accent: 24 16 46;
   --color-accent-pink: 240 171 252;
   --color-accent-blue: 147 197 253;
   --color-accent-mint: 110 231 183;
   --color-accent-orange: 253 186 116;
 
   /* Syntax highlighting */
-  --hljs-comment: #6b7280;
+  --hljs-comment: #8f8fa0;
   --hljs-keyword: #c084fc;
   --hljs-string: #86efac;
   --hljs-number: #fdba74;
@@ -73,6 +76,8 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
+
   --color-bg: 250 250 252;
   --color-bg-code: 241 243 248;
   --color-bg-code-article: 244 246 251;
@@ -88,10 +93,11 @@
   --color-text-2: 33 41 61;
   --color-text-3: 61 70 93;
   --color-text-muted: 92 101 124;
-  --color-text-faint: 135 144 166;
-  --color-text-ghost: 188 193 208;
+  --color-text-faint: 100 109 131;
+  --color-text-ghost: 106 114 136;
 
   --color-accent: 109 40 217;
+  --color-on-accent: 255 255 255;
   --color-accent-pink: 190 24 93;
   --color-accent-blue: 29 78 216;
   --color-accent-mint: 4 120 87;
@@ -138,6 +144,9 @@
     background-color: rgb(var(--color-bg));
     color: rgb(var(--color-text-1));
     @apply antialiased font-sans;
+    /* Break Korean between words, not in the middle of one. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   a:focus-visible, button:focus-visible {
@@ -183,7 +192,7 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent-purple px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent-purple px-5 py-2.5 text-sm font-semibold text-[rgb(var(--color-on-accent))] transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-secondary {
@@ -224,6 +233,10 @@
    ============================================= */
 .tiptap {
   @apply outline-none min-h-[400px] p-6 text-content-1 leading-relaxed;
+}
+
+.tiptap > :first-child {
+  @apply mt-0;
 }
 
 .tiptap p {
@@ -340,8 +353,9 @@
 /* =============================================
    Article Renderer Styles (toss.tech inspired)
    ============================================= */
+/* The renderer also has .tiptap; drop the editor's padding and minimum height. */
 .article-content {
-  @apply text-content-2 leading-[1.8];
+  @apply text-content-2 leading-[1.8] p-0 min-h-0;
 }
 
 .article-content p {
@@ -602,6 +616,15 @@
 @keyframes gradientShift {
   0%, 100% { background-position: 0% center; }
   50% { background-position: 100% center; }
+}
+
+/* Home title: highlight one word at a time */
+.title-word {
+  transition: color 0.5s ease;
+}
+
+.title-word-active {
+  color: rgb(var(--color-accent));
 }
 
 /* Smooth fade-in animation */

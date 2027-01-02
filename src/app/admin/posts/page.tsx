@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AdminNav from "@/components/ui/admin-nav";
+import { categoryLabel } from "@/lib/site";
 import { formatDate } from "@/lib/utils";
 import { SleepingCat } from "@/components/ui/cat-icon";
 import { useToast } from "@/components/ui/toast";
@@ -135,22 +136,22 @@ export default function AdminPostsPage() {
             <table className="min-w-full divide-y divide-surface-border">
               <thead>
                 <tr className="bg-surface-raised/50">
-                  <th className="px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
+                  <th className="px-3 sm:px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
                     제목
                   </th>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
+                  <th className="px-3 sm:px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
                     상태
                   </th>
-                  <th className="hidden md:table-cell px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
+                  <th className="hidden md:table-cell px-3 sm:px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
                     카테고리
                   </th>
-                  <th className="hidden md:table-cell px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
+                  <th className="hidden md:table-cell px-3 sm:px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
                     태그
                   </th>
-                  <th className="hidden sm:table-cell px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-3 sm:px-5 py-3.5 text-left text-[11px] font-semibold text-content-muted uppercase tracking-wider">
                     수정일
                   </th>
-                  <th className="px-5 py-3.5 text-right text-[11px] font-semibold text-content-muted uppercase tracking-wider">
+                  <th className="px-3 sm:px-5 py-3.5 text-right text-[11px] font-semibold text-content-muted uppercase tracking-wider">
                     작업
                   </th>
                 </tr>
@@ -158,7 +159,7 @@ export default function AdminPostsPage() {
               <tbody className="divide-y divide-surface-border/50">
                 {posts.map((post) => (
                   <tr key={post.id} className="hover:bg-surface-raised/30 transition-colors duration-150">
-                    <td className="px-5 py-4">
+                    <td className="px-3 sm:px-5 py-4">
                       <Link
                         href={`/admin/posts/${post.id}/edit`}
                         className="text-sm font-semibold text-content-1 hover:text-accent-purple transition-colors duration-200"
@@ -166,9 +167,9 @@ export default function AdminPostsPage() {
                         {post.title || "제목 없음"}
                       </Link>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 sm:px-5 py-4">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
                           post.status === "PUBLISHED"
                             ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
                             : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
@@ -177,12 +178,12 @@ export default function AdminPostsPage() {
                         {post.status === "PUBLISHED" ? "발행" : "초안"}
                       </span>
                     </td>
-                    <td className="hidden md:table-cell px-5 py-4">
+                    <td className="hidden md:table-cell px-3 sm:px-5 py-4">
                       <span className="text-xs text-content-3 font-medium">
-                        {post.category || "—"}
+                        {post.category ? categoryLabel(post.category) : "—"}
                       </span>
                     </td>
-                    <td className="hidden md:table-cell px-5 py-4">
+                    <td className="hidden md:table-cell px-3 sm:px-5 py-4">
                       <div className="flex flex-wrap gap-1">
                         {post.tags.map((tag) => (
                           <span key={tag.name} className="tag">
@@ -191,14 +192,14 @@ export default function AdminPostsPage() {
                         ))}
                       </div>
                     </td>
-                    <td className="hidden sm:table-cell px-5 py-4 text-xs text-content-muted font-mono">
+                    <td className="hidden sm:table-cell px-3 sm:px-5 py-4 whitespace-nowrap text-xs text-content-muted">
                       {formatDate(post.updatedAt)}
                     </td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="px-3 sm:px-5 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                         <Link
                           href={`/admin/posts/${post.id}/edit`}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-accent-purple/70 hover:bg-accent-purple/10 hover:text-accent-purple transition-colors duration-200"
+                          className="rounded-lg px-2 py-1.5 text-xs font-semibold text-accent-purple hover:bg-accent-purple/10 hover:text-accent-purple transition-colors duration-200"
                         >
                           수정
                         </Link>

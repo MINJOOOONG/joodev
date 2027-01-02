@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn, formatShortDate } from "@/lib/utils";
 import { postListHref } from "@/components/ui/post-pagination";
+import { categoryLabel } from "@/lib/site";
 import type { PublicPostSummary as PostItem } from "@/lib/public-posts";
 
 interface ExploreContentProps {
@@ -42,8 +43,8 @@ export default function ExploreContent({ posts, categories, activeCategory, page
   return (
     <div>
       {/* ── Category filter tabs ── */}
-      <div className="flex justify-center mb-12">
-        <div className="inline-flex flex-wrap justify-center gap-1 sm:gap-1.5 p-1 rounded-xl bg-surface/50">
+      <div className="flex justify-center mb-10">
+        <div className="inline-flex flex-wrap justify-center gap-1 sm:gap-1.5 p-1 rounded-xl border border-surface-border/50 bg-surface">
           {categories.map(({ name: category, count }) => {
             const isActive = activeCategory === category;
             const dotColor = CATEGORY_ACCENT[category] ?? "bg-content-faint";
@@ -55,7 +56,7 @@ export default function ExploreContent({ posts, categories, activeCategory, page
                 aria-current={isActive ? "true" : undefined}
                 scroll={false}
                 className={cn(
-                  "relative flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium tracking-tight rounded-lg transition-all duration-250",
+                  "relative flex items-center gap-1.5 group px-2.5 sm:px-3.5 py-1.5 text-[13px] font-medium tracking-tight rounded-lg transition-all duration-200",
                   isActive
                     ? "bg-surface-raised text-heading shadow-sm border border-surface-border/80"
                     : "text-content-muted hover:text-content-2 hover:bg-surface-raised/40 border border-transparent"
@@ -65,13 +66,13 @@ export default function ExploreContent({ posts, categories, activeCategory, page
                   className={cn(
                     dotColor,
                     "transition-opacity duration-200",
-                    isActive ? "opacity-100" : "opacity-30 group-hover:opacity-60"
+                    isActive ? "opacity-100" : "opacity-60 group-hover:opacity-100"
                   )}
                 />
-                {category}
+                {categoryLabel(category)}
                 <span
                   className={cn(
-                    "text-[10px] font-mono tabular-nums transition-colors duration-200",
+                    "text-[11px] font-mono tabular-nums transition-colors duration-200",
                     isActive ? "text-content-muted" : "text-content-ghost"
                   )}
                 >
@@ -181,7 +182,7 @@ function DailyGrid({ posts }: { posts: PostItem[] }) {
       {posts.map((post, i) => (
         <div
           key={post.id}
-          className="transition-all duration-[450ms] ease-out"
+          className="h-full transition-all duration-[450ms] ease-out"
           style={{
             opacity: i < visibleCount ? 1 : 0,
             transform: i < visibleCount ? "translateY(0)" : "translateY(20px)",
@@ -194,18 +195,15 @@ function DailyGrid({ posts }: { posts: PostItem[] }) {
   );
 }
 
-/** Fixed phone height: status(28) + sep(1) + content-area + home(24) = fills h-[420px] screen */
-const PHONE_SCREEN_H = "h-[420px]";
-
 function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant }) {
   return (
-    <Link href={`/blog/${post.slug}`} className="group block">
-      {/* ── Device body — fixed height ── */}
+    <Link href={`/blog/${post.slug}`} className="group block h-full">
+      {/* ── Device body — cards in a row share the tallest height ── */}
       <div
-        className="relative rounded-[20px] transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.015]"
+        className="relative h-full rounded-[20px] transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.015]"
         style={{
           padding: "8px 5px",
-          background: `linear-gradient(175deg, ${variant.accent}, ${variant.bezel} 40%, rgba(var(--color-surface-overlay), 0.6))`,
+          background: `linear-gradient(175deg, ${variant.accent}, ${variant.bezel} 40%, rgb(var(--color-surface-overlay) / 0.6))`,
           boxShadow: `
             inset 0 0 0 1px ${variant.border},
             0 1px 2px rgba(0,0,0,0.08),
@@ -220,9 +218,9 @@ function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant })
         <div className="absolute -left-[3px] top-[90px] w-[3px] h-[18px] rounded-l-[2px]" style={{ background: variant.border }} />
         <div className="absolute -left-[2px] top-[48px] w-[2px] h-[10px] rounded-l-[1px]" style={{ background: variant.border }} />
 
-        {/* ── Screen — fixed height ── */}
+        {/* ── Screen ── */}
         <div
-          className={cn(PHONE_SCREEN_H, "rounded-[14px] overflow-hidden border border-surface-border/40 flex flex-col")}
+          className={"flex h-full flex-col overflow-hidden rounded-[14px] border border-surface-border/40"}
           style={{ background: "rgb(var(--color-surface-raised))" }}
         >
           {/* Status bar — fixed 28px */}
@@ -274,7 +272,7 @@ function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant })
                   <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/0 to-white/0 group-hover:via-white/[0.06] group-hover:to-white/[0.02] transition-all duration-500 pointer-events-none" />
                 </>
               ) : (
-                <div className="absolute inset-0 bg-gradient-to-br from-accent-pink/8 via-surface to-accent-purple/8 flex items-center justify-center">
+                <div className="absolute inset-0 bg-gradient-to-br from-accent-pink/10 via-surface to-accent-purple/10 flex items-center justify-center">
                   <span className="text-base text-content-faint/15 select-none">✦</span>
                 </div>
               )}
@@ -282,27 +280,27 @@ function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant })
 
             {/* Post info — fills remaining, overflow hidden */}
             <div className="mt-2.5 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
-              <p className="text-[13px] font-semibold text-content-1 leading-snug line-clamp-2 shrink-0 group-hover:text-heading transition-colors duration-200">
+              <p className="text-sm font-semibold text-content-1 leading-snug line-clamp-2 shrink-0 group-hover:text-heading transition-colors duration-200">
                 {post.title}
               </p>
 
               {post.excerpt && (
-                <p className="text-[11px] text-content-muted leading-relaxed line-clamp-2 shrink-0">
+                <p className="text-xs text-content-muted leading-relaxed line-clamp-2 shrink-0">
                   {post.excerpt}
                 </p>
               )}
 
               {/* Tags + date — pushed to bottom */}
-              <div className="flex items-center gap-1 mt-auto flex-wrap overflow-hidden shrink-0">
+              <div className="flex items-center gap-1 mt-auto pt-3 flex-wrap overflow-hidden shrink-0">
                 {post.tags.slice(0, 3).map(({ name: tag }) => (
                   <span
                     key={tag}
-                    className="px-1.5 py-0.5 text-[8px] font-mono font-medium tracking-wider rounded bg-surface-overlay/50 text-content-muted border border-surface-border/30 truncate max-w-[80px]"
+                    className="px-1.5 py-0.5 text-[11px] font-medium rounded bg-surface-overlay/50 text-content-muted border border-surface-border/30 truncate max-w-[96px]"
                   >
                     {tag}
                   </span>
                 ))}
-                <time className="text-[9px] text-content-faint font-mono tracking-wider ml-auto shrink-0">
+                <time className="text-[11px] text-content-faint ml-auto shrink-0">
                   {formatShortDate(post.publishedAt ?? post.createdAt)}
                 </time>
               </div>
@@ -311,7 +309,7 @@ function PhoneCard({ post, variant }: { post: PostItem; variant: PhoneVariant })
 
           {/* ── Home indicator — fixed 24px ── */}
           <div className="flex justify-center h-6 items-center shrink-0">
-            <div className="w-[48px] h-[4px] rounded-full bg-content-faint/12 group-hover:bg-content-faint/20 transition-colors duration-300" />
+            <div className="w-[48px] h-[4px] rounded-full bg-content-faint/30 group-hover:bg-content-faint/50 transition-colors duration-300" />
           </div>
         </div>
       </div>
@@ -340,24 +338,24 @@ function PostList({ posts }: { posts: PostItem[] }) {
           <Link
             href={`/blog/${post.slug}`}
             className={cn(
-              "group flex items-baseline gap-4 py-3.5 -mx-3 px-3 rounded-lg transition-all duration-150 hover:bg-surface-raised/40",
-              i !== posts.length - 1 && "border-b border-surface-border/15"
+              "group flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:gap-4 -mx-3 px-3 rounded-lg transition-all duration-150 hover:bg-surface-raised/40",
+              i !== posts.length - 1 && "border-b border-surface-border/50"
             )}
           >
-            <time className="text-[10px] text-content-faint font-mono shrink-0 w-20 tabular-nums tracking-wider">
+            <time className="text-xs text-content-faint shrink-0 w-20 tabular-nums">
               {formatShortDate(post.publishedAt ?? post.createdAt)}
             </time>
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium text-content-1 leading-snug truncate group-hover:text-heading transition-colors duration-150">
+            <div className="min-w-0 sm:flex-1">
+              <p className="text-[15px] font-medium text-content-1 leading-snug line-clamp-2 sm:line-clamp-1 group-hover:text-heading transition-colors duration-150">
                 {post.title}
               </p>
               {post.excerpt && (
-                <p className="mt-0.5 text-[12px] text-content-muted truncate leading-relaxed">
+                <p className="mt-0.5 text-[13px] text-content-muted line-clamp-2 sm:line-clamp-1 leading-relaxed">
                   {post.excerpt}
                 </p>
               )}
             </div>
-            <span className="text-[9px] text-content-ghost shrink-0 font-mono group-hover:text-accent-pink/50 transition-all duration-200 group-hover:translate-x-0.5">
+            <span aria-hidden="true" className="hidden shrink-0 text-sm text-content-faint transition duration-200 group-hover:translate-x-0.5 group-hover:text-accent-purple sm:block">
               →
             </span>
           </Link>

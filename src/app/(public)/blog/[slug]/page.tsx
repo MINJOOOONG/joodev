@@ -57,7 +57,7 @@ export default async function PostDetailPage({ params }: Props) {
     <article className="animate-fade-in-up">
       {/* Cover Image */}
       {post.coverUrl && (
-        <div className="relative mx-auto max-w-[960px] px-4 sm:px-6 pt-8">
+        <div className="relative mx-auto max-w-[860px] px-4 sm:px-6 pt-8">
           <div className="relative aspect-[2/1] overflow-hidden rounded-2xl border border-surface-border/50">
             <Image
               src={post.coverUrl}
@@ -70,7 +70,7 @@ export default async function PostDetailPage({ params }: Props) {
         </div>
       )}
 
-      <div className="mx-auto max-w-[860px] px-4 sm:px-6 py-12 sm:py-16">
+      <div className="mx-auto max-w-[860px] px-4 sm:px-6 py-8 sm:py-12">
         {/* Back link */}
         <Link
           href="/blog"
@@ -85,7 +85,7 @@ export default async function PostDetailPage({ params }: Props) {
         {/* Category + Tags */}
         <div className="flex flex-wrap items-center gap-2 mb-5">
           {post.category && post.category !== "Uncategorized" && (
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-purple/70">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-purple">
               {post.category}
             </span>
           )}
@@ -112,7 +112,7 @@ export default async function PostDetailPage({ params }: Props) {
         )}
 
         {/* Author + Date */}
-        <div className="mb-10 pb-8">
+        <div className="mb-10 border-b border-surface-border/60 pb-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-purple/20 to-accent-pink/10 border border-surface-border-light">
@@ -142,7 +142,7 @@ export default async function PostDetailPage({ params }: Props) {
         <PostRenderer content={post.contentJson as JSONContent} />
 
         {/* Bottom nav */}
-        <div className="mt-16 pt-8 text-center">
+        <div className="mt-16 border-t border-surface-border/60 pt-10 text-center">
           <p className="text-sm text-content-muted mb-5">읽어주셔서 감사합니다!</p>
           <Link href="/blog" className="btn-secondary px-4 py-2 text-xs">
             다른 글 보기

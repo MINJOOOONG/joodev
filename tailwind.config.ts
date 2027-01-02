@@ -39,6 +39,8 @@ const config: Config = {
         sans: ["var(--font-mona12-extra)", "var(--font-mona12)", "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', '"Fira Code"', "monospace"],
       },
+      // Pixel glyphs touch each other with negative tracking.
+      letterSpacing: { tight: "0", tighter: "0" },
       boxShadow: {
         glow: "var(--shadow-glow)",
         "glow-sm": "var(--shadow-glow-sm)",

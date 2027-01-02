@@ -27,8 +27,8 @@ export default function HomeHero() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-accent-purple/[0.04] rounded-full blur-[100px]" />
         <div className="absolute top-20 right-20 w-[300px] h-[300px] bg-accent-pink/[0.03] rounded-full blur-[80px]" />
 
-        <div className="relative mx-auto max-w-5xl px-4 sm:px-6 py-16 sm:py-20">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16">
+        <div className="relative mx-auto max-w-5xl px-4 sm:px-6 py-14 sm:py-20">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16 lg:pr-6">
             <div className="max-w-xl">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent-purple/15 bg-accent-purple/[0.05] px-4 py-1.5 text-xs font-semibold text-accent-purple backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent-purple animate-pulse" />
@@ -55,12 +55,12 @@ export default function HomeHero() {
                 </span>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-content-3">
-                개발하면서 배운 것들, 삽질한 경험들,
+                개발하면서 배운 것들, 삽질한 경험들,{" "}
                 <br className="hidden sm:block" />
                 그리고 고양이처럼 우아한 코드에 대한 이야기.
               </p>
               <div className="mt-8 flex items-center gap-3">
-                <Link href="/explore" className="btn-primary">
+                <Link href="/blog" className="btn-primary">
                   블로그 구경하기
                 </Link>
                 {isAuthenticated && (
@@ -119,7 +119,7 @@ export default function HomeHero() {
                 <div className="absolute -top-4 -right-4 rounded-xl border border-surface-border-light/60 bg-surface-raised/90 px-3 py-1.5 shadow-soft text-xs font-mono text-accent-mint animate-float backdrop-blur-sm">
                   meow( )
                 </div>
-                <div className="absolute top-16 -right-16 rounded-xl border border-surface-border-light/60 bg-surface-raised/90 px-3 py-1.5 shadow-soft animate-float backdrop-blur-sm" style={{ animationDelay: "0.8s" }}>
+                <div className="absolute top-20 -right-6 rounded-xl border border-surface-border-light/60 bg-surface-raised/90 px-3 py-1.5 shadow-soft animate-float backdrop-blur-sm" style={{ animationDelay: "0.8s" }}>
                   <span className="text-accent-orange text-xs font-mono">nap.log</span>
                 </div>
                 <div className="absolute -bottom-2 -left-10 rounded-xl border border-surface-border-light/60 bg-surface-raised/90 px-3 py-1.5 shadow-soft animate-float backdrop-blur-sm" style={{ animationDelay: "1.5s" }}>

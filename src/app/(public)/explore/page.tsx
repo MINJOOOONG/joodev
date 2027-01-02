@@ -23,9 +23,9 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const { posts, page, pageCount } = await getPublicPostPage(selected?.name, selected?.count ?? 0, requestedPage);
 
   return (
-    <section className="py-14 sm:py-20">
+    <section className="py-12 sm:py-16">
       {/* Header */}
-      <div className="mb-14 sm:mb-16 text-center px-4">
+      <div className="mb-10 sm:mb-12 text-center px-4">
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tighter text-heading">
           Digging Log
         </h1>
@@ -39,16 +39,9 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         <PostPagination path="/explore" category={selected?.name} page={page} pageCount={pageCount} />
       </div>
 
-      {/* Footer link */}
-      <p className="mt-16 sm:mt-24 text-center text-xs text-content-faint tracking-wide">
-        &mdash; or browse{" "}
-        <Link
-          href="/blog"
-          className="text-content-muted hover:text-content-3 transition-colors underline underline-offset-2 decoration-content-faint/30 hover:decoration-content-muted/50"
-        >
-          all posts
-        </Link>
-      </p>
+      <div className="mt-14 sm:mt-20 text-center">
+        <Link href="/blog" className="btn-secondary">전체 글 보기</Link>
+      </div>
     </section>
   );
 }

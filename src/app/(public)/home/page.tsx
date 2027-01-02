@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { categoryLabel } from "@/lib/site";
 import { formatDate } from "@/lib/utils";
 import HomeHero from "./home-hero";
 
@@ -39,7 +40,7 @@ export default async function HomePage() {
             <h2 id="recent-posts-heading" className="text-2xl font-bold text-heading">최근에 쓴 글</h2>
             <p className="mt-2 text-sm text-content-3">새로 배운 것과 기록하고 싶은 이야기들.</p>
           </div>
-          <Link href="/explore" className="btn-secondary">전체 글 보기</Link>
+          <Link href="/blog" className="btn-secondary">전체 글 보기</Link>
         </div>
         {posts.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-3">
@@ -47,7 +48,7 @@ export default async function HomePage() {
               const date = post.publishedAt ?? post.createdAt;
               return (
                 <Link key={post.id} href={`/blog/${post.slug}`} className="card group flex h-full flex-col p-6 hover:border-accent-purple/40">
-                  <span className="mb-3 text-sm font-semibold text-accent-purple">{post.category}</span>
+                  <span className="mb-3 text-sm font-semibold text-accent-purple">{categoryLabel(post.category)}</span>
                   <h3 className="text-lg font-bold leading-relaxed text-heading group-hover:text-accent-purple">{post.title}</h3>
                   {post.excerpt && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-content-3">{post.excerpt}</p>}
                   <time className="mt-auto pt-5 text-xs text-content-muted" dateTime={date.toISOString()}>{formatDate(date)}</time>
