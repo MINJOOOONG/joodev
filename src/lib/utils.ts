@@ -14,13 +14,24 @@ export function generateSlug(title: string): string {
   return slug;
 }
 
+// Publication times are shown as Korean calendar days on both server and browser.
+const TIME_ZONE = "Asia/Seoul";
+
 export function formatDate(date: Date | string): string {
   const d = new Date(date);
   return d.toLocaleDateString("ko-KR", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: TIME_ZONE,
   });
+}
+
+/** YYYY.MM.DD */
+export function formatShortDate(date: Date | string): string {
+  // Korea is UTC+9 all year. Plain arithmetic keeps server and browser output identical.
+  const korean = new Date(new Date(date).getTime() + 9 * 60 * 60 * 1000);
+  return korean.toISOString().slice(0, 10).replaceAll("-", ".");
 }
 
 export function formatDateRange(start?: Date | string | null, end?: Date | string | null): string {

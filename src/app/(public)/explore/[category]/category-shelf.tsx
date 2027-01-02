@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PostPagination, { postListHref } from "@/components/ui/post-pagination";
+import { formatShortDate } from "@/lib/utils";
 import type { PublicPostPage, PublicPostSummary as Post } from "@/lib/public-posts";
 
 /* ─── Pixel-style category colors (선명한 도트 느낌) ─── */
@@ -21,8 +22,7 @@ const DEFAULT_COLORS = { bg: "#9CA3AF", spine: "#7E8694", accent: "#656C78" };
 function getColors(cat: string) { return CAT_COLORS[cat] ?? DEFAULT_COLORS; }
 
 function fmtDate(s: string) {
-  const d = new Date(s);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return formatShortDate(s).slice(0, 7);
 }
 
 function stripEmoji(s: string) {

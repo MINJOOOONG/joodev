@@ -147,7 +147,7 @@
 
   /* Apply Mona12 to body and form elements only (NOT *) */
   body, button, input, select, textarea {
-    font-family: var(--font-mona12), system-ui, sans-serif;
+    font-family: var(--font-mona12-extra), var(--font-mona12), system-ui, sans-serif;
   }
 
   /* Force monospace on code blocks and ALL children (including hljs spans) */

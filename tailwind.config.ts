@@ -36,7 +36,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-mona12)", "system-ui", "sans-serif"],
+        sans: ["var(--font-mona12-extra)", "var(--font-mona12)", "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', '"Fira Code"', "monospace"],
       },
       boxShadow: {

@@ -46,6 +46,7 @@ interface PostFormProps {
     tags: { name: string }[];
     startDate: string | null;
     endDate: string | null;
+    updatedAt: string;
   };
 }
 
@@ -76,6 +77,7 @@ export default function PostForm({ initialData }: PostFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [postId, setPostId] = useState(initialData?.id);
+  const [updatedAt, setUpdatedAt] = useState(initialData?.updatedAt);
   const isEdit = !!postId;
   const isPublished = status === "PUBLISHED";
   const busy = !!pendingAction || uploading || editorUploading;
@@ -113,14 +115,14 @@ export default function PostForm({ initialData }: PostFormProps) {
         const finalCoverUrl = coverUrl || images[0] || null;
 
         // Unpublishing only changes visibility. Keep unsaved edits local.
-        const body = unpublish ? { status: "DRAFT", expectedStatus: status } : {
+        const body = unpublish ? { status: "DRAFT", expectedStatus: status, expectedUpdatedAt: updatedAt } : {
           title,
           excerpt,
           contentJson: content,
           coverUrl: finalCoverUrl,
           images,
           category,
-          ...(isEdit ? { expectedStatus: status } : {}),
+          ...(isEdit ? { expectedStatus: status, expectedUpdatedAt: updatedAt } : {}),
           ...(action === "publish" ? { status: "PUBLISHED" } : {}),
           tags: tagList,
           startDate: startDate || null,
@@ -145,6 +147,7 @@ export default function PostForm({ initialData }: PostFormProps) {
         const data = await res.json();
         setPostId(data.id);
         setStatus(data.status);
+        setUpdatedAt(data.updatedAt);
         if (unpublish) {
           toast("발행을 취소했습니다. 이제 비공개 초안입니다.", "success");
           return;
@@ -170,7 +173,7 @@ export default function PostForm({ initialData }: PostFormProps) {
         setPendingAction(null);
       }
     },
-    [title, excerpt, content, coverUrl, images, tags, startDate, endDate, dateError, status, isPublished, isEdit, postId, router, toast, category, snapshot]
+    [title, excerpt, content, coverUrl, images, tags, startDate, endDate, dateError, status, updatedAt, isPublished, isEdit, postId, router, toast, category, snapshot]
   );
 
   const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {

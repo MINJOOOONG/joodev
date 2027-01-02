@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { cn, formatShortDate } from "@/lib/utils";
 import { postListHref } from "@/components/ui/post-pagination";
 import type { PublicPostSummary as PostItem } from "@/lib/public-posts";
 
@@ -12,14 +12,6 @@ interface ExploreContentProps {
   categories: { name: string; count: number }[];
   activeCategory?: string;
   page: number;
-}
-
-function formatShortDate(dateStr: string) {
-  const d = new Date(dateStr);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}.${m}.${day}`;
 }
 
 function PixelDot({ className }: { className?: string }) {
