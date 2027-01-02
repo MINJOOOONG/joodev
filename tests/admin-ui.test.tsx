@@ -94,7 +94,7 @@ test("successful saves clear the warning only for the content that was saved", a
   fireEvent.change(screen.getByPlaceholderText("게시글 제목을 입력하세요"), { target: { value: "Changed title" } });
   fireEvent.click(screen.getByRole("button", { name: "공개 글 업데이트" }));
   await screen.findByText("공개 글을 업데이트했습니다.");
-  assert.equal(reloadEvent().defaultPrevented, false);
+  await waitFor(() => assert.equal(reloadEvent().defaultPrevented, false));
   assert.equal(screen.queryByText("변경사항 있음"), null);
   const body = JSON.parse(String((fetch.mock.calls[0].arguments[1] as RequestInit).body));
   assert.equal(body.title, "Changed title");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useHydrated } from "@/hooks/use-hydrated";
+import { THEME_STORAGE_KEY } from "@/lib/site";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 
 type Theme = "dark" | "light";
@@ -15,9 +16,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "dark";
   try {
-    const stored = localStorage.getItem("theme");
-    if (stored === "light" || stored === "dark") return stored;
-    if (window.matchMedia("(prefers-color-scheme: light)").matches) return "light";
+    if (localStorage.getItem(THEME_STORAGE_KEY) === "light") return "light";
   } catch {
     // Storage can be disabled without preventing the page from rendering.
   }
@@ -38,12 +37,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     document.documentElement.setAttribute("data-theme", theme);
-    try { localStorage.setItem("theme", theme); } catch { /* optional preference */ }
   }, [theme, ready]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  }, []);
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch { /* optional preference */ }
+  }, [theme]);
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>

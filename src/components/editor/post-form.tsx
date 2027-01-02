@@ -7,6 +7,7 @@ import Image from "next/image";
 import type { JSONContent } from "@tiptap/react";
 import { useToast } from "@/components/ui/toast";
 import { getDateRangeError, getPostError } from "@/lib/post-validation";
+import { categoryLabel } from "@/lib/site";
 import { uploadMedia } from "@/lib/upload-client";
 import { useNavigationGuard } from "@/components/ui/navigation-guard";
 
@@ -300,7 +301,7 @@ export default function PostForm({ initialData }: PostFormProps) {
                   : "bg-surface-raised text-content-3 border-surface-border hover:border-surface-border-light hover:text-content-2"
               }`}
             >
-              {cat}
+              {categoryLabel(cat)}
             </button>
           ))}
         </div>

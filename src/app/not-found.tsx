@@ -7,7 +7,7 @@ export default function NotFound() {
       <div className="absolute inset-0 bg-gradient-to-b from-accent-purple/[0.03] via-transparent to-transparent" />
       <div className="relative text-center px-4">
         <SleepingCat className="mx-auto mb-6" />
-        <p className="text-7xl font-extrabold bg-gradient-to-b from-accent-purple/40 to-accent-purple/10 bg-clip-text text-transparent">
+        <p className="text-7xl font-extrabold bg-gradient-to-b from-accent-purple to-accent-purple/40 bg-clip-text text-transparent">
           404
         </p>
         <h1 className="mt-4 text-xl font-bold text-content-1">

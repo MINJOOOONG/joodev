@@ -38,19 +38,20 @@ export default function AdminNav() {
           <div className="flex items-center gap-1">
             <Link
               href="/admin/posts"
-              className="mr-4 flex items-center gap-2"
+              aria-label="게시글 관리"
+              className="mr-1 flex items-center gap-2 sm:mr-4"
             >
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-accent-purple to-accent-pink shadow-glow-sm">
                 <CatFace size={16} className="text-dark-950" />
               </div>
-              <span className="text-sm font-extrabold tracking-tight text-heading">
+              <span className="hidden text-sm font-extrabold tracking-tight text-heading sm:inline">
                 Admin
               </span>
             </Link>
             <Link
               href="/admin/posts"
               className={cn(
-                "rounded-xl px-3 py-1.5 text-sm font-medium transition-all duration-200",
+                "whitespace-nowrap rounded-xl px-2.5 py-1.5 text-sm font-medium transition-all duration-200 sm:px-3",
                 pathname === "/admin/posts"
                   ? "bg-accent-purple/10 text-accent-purple"
                   : "text-content-3 hover:bg-surface-raised hover:text-content-1"
@@ -61,7 +62,7 @@ export default function AdminNav() {
             <Link
               href="/admin/posts/new"
               className={cn(
-                "rounded-xl px-3 py-1.5 text-sm font-medium transition-all duration-200",
+                "whitespace-nowrap rounded-xl px-2.5 py-1.5 text-sm font-medium transition-all duration-200 sm:px-3",
                 pathname === "/admin/posts/new"
                   ? "bg-accent-purple/10 text-accent-purple"
                   : "text-content-3 hover:bg-surface-raised hover:text-content-1"
@@ -76,6 +77,7 @@ export default function AdminNav() {
               onClick={toggleTheme}
               className="rounded-xl p-2 text-content-3 hover:bg-surface-raised hover:text-content-1 transition-all duration-200"
               title={theme === "dark" ? "라이트 모드" : "다크 모드"}
+              aria-label={theme === "dark" ? "라이트 모드" : "다크 모드"}
             >
               {theme === "dark" ? (
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -90,14 +92,14 @@ export default function AdminNav() {
             <Link
               href="/"
               target="_blank"
-              className="btn-ghost text-xs"
+              className="btn-ghost hidden whitespace-nowrap text-sm sm:inline-flex"
             >
               사이트 보기
             </Link>
             <button
               onClick={handleLogout}
               disabled={loggingOut}
-              className="rounded-xl px-3 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all duration-200"
+              className="whitespace-nowrap rounded-xl px-2.5 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all duration-200"
             >
               {loggingOut ? "로그아웃 중..." : "로그아웃"}
             </button>
