@@ -6,6 +6,7 @@ import Underline from "@tiptap/extension-underline";
 import LinkExt from "@tiptap/extension-link";
 import { uploadMedia } from "@/lib/upload-client";
 import { ResizableImage } from "./resizable-image";
+import { TableKit } from "@tiptap/extension-table";
 import Youtube from "@tiptap/extension-youtube";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
@@ -66,6 +67,7 @@ export default function TipTapEditor({
         HTMLAttributes: { rel: "noopener noreferrer" },
       }),
       ResizableImage,
+      TableKit.configure({ table: { resizable: false, renderWrapper: true } }),
       Youtube.configure({
         width: 640,
         height: 360,

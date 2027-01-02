@@ -255,6 +255,12 @@
   @apply text-lg font-bold mt-8 mb-2 text-heading leading-snug;
 }
 
+.tiptap h4,
+.tiptap h5,
+.tiptap h6 {
+  @apply text-[16px] font-bold mt-6 mb-2 text-heading leading-snug;
+}
+
 .tiptap ul {
   @apply list-disc pl-6 mb-4;
 }
@@ -326,6 +332,48 @@
   content: attr(data-placeholder);
 }
 
+/* Tables (editor and reader) */
+.tiptap .tableWrapper {
+  @apply my-6 overflow-x-auto rounded-xl border border-surface-border;
+}
+
+.tiptap .tableWrapper:focus-visible {
+  @apply outline-none ring-2 ring-accent-purple/40;
+}
+
+.tiptap table {
+  @apply w-full border-collapse text-left;
+}
+
+.tiptap th,
+.tiptap td {
+  @apply relative min-w-[120px] border-b border-r border-surface-border px-4 py-2.5 align-top;
+}
+
+.tiptap tr > :last-child {
+  @apply border-r-0;
+}
+
+.tiptap tr:last-child > * {
+  @apply border-b-0;
+}
+
+.tiptap th {
+  @apply bg-accent-purple/[0.06] font-semibold text-heading;
+}
+
+.tiptap table :is(th, td) > * {
+  @apply mb-0 text-[14.5px] leading-[1.65];
+}
+
+.tiptap table :is(th, td) > * + * {
+  @apply mt-2;
+}
+
+.tiptap .selectedCell {
+  @apply bg-accent-purple/15;
+}
+
 /* Details / 접은글 (Editor) */
 .tiptap details {
   @apply border border-surface-border/60 rounded-xl my-4 overflow-hidden;
@@ -372,6 +420,15 @@
 
 .article-content h3 {
   @apply text-lg font-bold mt-10 mb-3 text-heading leading-snug;
+}
+
+.article-content h4 {
+  @apply text-[17px] font-bold mt-8 mb-2.5 text-heading leading-snug;
+}
+
+.article-content h5,
+.article-content h6 {
+  @apply text-[16px] font-bold mt-6 mb-2 text-heading leading-snug;
 }
 
 .article-content ul {
