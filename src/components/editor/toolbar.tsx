@@ -36,6 +36,15 @@ const CODE_LANGUAGES = [
   { value: "mermaid", label: "Mermaid" },
 ];
 
+const TABLE_ACTIONS: { label: string; run: (editor: Editor) => void }[] = [
+  { label: "행 추가", run: (editor) => editor.chain().focus().addRowAfter().run() },
+  { label: "열 추가", run: (editor) => editor.chain().focus().addColumnAfter().run() },
+  { label: "행 삭제", run: (editor) => editor.chain().focus().deleteRow().run() },
+  { label: "열 삭제", run: (editor) => editor.chain().focus().deleteColumn().run() },
+  { label: "제목 행", run: (editor) => editor.chain().focus().toggleHeaderRow().run() },
+  { label: "표 삭제", run: (editor) => editor.chain().focus().deleteTable().run() },
+];
+
 function isValidYouTubeUrl(url: string): boolean {
   return /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)[\w-]+/.test(url);
 }
@@ -512,6 +521,17 @@ export default function Toolbar({ editor, onImageUpload, htmlMode, onToggleHtmlM
             </svg>
           </ToolbarButton>
 
+          {/* Table */}
+          <ToolbarButton
+            onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+            active={editor.isActive("table")}
+            title="표 삽입"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5h16v14H4zM4 10h16M4 14.5h16M12 5v14" />
+            </svg>
+          </ToolbarButton>
+
           <Separator />
 
           {/* Image */}
@@ -569,6 +589,17 @@ export default function Toolbar({ editor, onImageUpload, htmlMode, onToggleHtmlM
               </ToolbarButton>
             </>
           )}
+        </div>
+      )}
+
+      {/* ── Table tools: only while the cursor is in a table ── */}
+      {!htmlMode && editor.isActive("table") && (
+        <div className="flex flex-wrap items-center gap-0.5 px-2.5 py-1.5 border-t border-surface-border/50">
+          {TABLE_ACTIONS.map(({ label, run }) => (
+            <ToolbarButton key={label} onClick={() => run(editor)} title={label}>
+              <span className="text-xs">{label}</span>
+            </ToolbarButton>
+          ))}
         </div>
       )}
     </div>

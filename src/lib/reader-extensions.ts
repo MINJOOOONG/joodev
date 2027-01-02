@@ -2,6 +2,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
+import { TableKit } from "@tiptap/extension-table";
 import Youtube from "@tiptap/extension-youtube";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
@@ -25,6 +26,7 @@ export const readerExtensions = [
   Underline,
   Link.configure({ openOnClick: true }),
   ReaderImage,
+  TableKit.configure({ table: { resizable: false } }),
   Youtube.configure({ width: 640, height: 360, HTMLAttributes: { title: "YouTube 영상", loading: "lazy" } }),
   TextStyle,
   Color,

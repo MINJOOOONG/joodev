@@ -62,6 +62,11 @@ export default function PostRenderer({ content }: { content: JSONContent }) {
             blockquote: ({ node, renderElement }) => <blockquote>{renderBlocks(node, renderElement)}</blockquote>,
             listItem: ({ node, renderElement }) => <li>{renderBlocks(node, renderElement)}</li>,
             detailsContent: ({ node, renderElement }) => <div className="details-content">{renderBlocks(node, renderElement)}</div>,
+            // Wide tables scroll inside their own box instead of widening the page.
+            table: ({ children }) => <div className="tableWrapper" role="region" aria-label="표" tabIndex={0}><table><tbody>{children}</tbody></table></div>,
+            tableRow: ({ children }) => <tr>{children}</tr>,
+            tableHeader: ({ node, renderElement }) => <th colSpan={node.attrs.colspan} rowSpan={node.attrs.rowspan}>{renderBlocks(node, renderElement)}</th>,
+            tableCell: ({ node, renderElement }) => <td colSpan={node.attrs.colspan} rowSpan={node.attrs.rowspan}>{renderBlocks(node, renderElement)}</td>,
             youtube: ({ node }) => {
               const src = getEmbedUrlFromYoutubeUrl({ url: node.attrs.src || "", controls: true, startAt: node.attrs.start || 0 });
               if (!src) return null;

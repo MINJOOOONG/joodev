@@ -81,3 +81,13 @@ test("legacy nodes and marks retain their text instead of blanking the article",
   const html = render([{ type: "legacyBlock", content: [{ ...text("Older article content"), marks: [{ type: "legacyMark" }] }] }]);
   assert.match(html, /Older article content/);
 });
+
+test("tables keep their rows, header cells and merged cells in the first HTML", () => {
+  const cell = (type: string, value: string, attrs = {}): JSONContent => ({ type, attrs, content: [{ type: "paragraph", content: [text(value)] }] });
+  const html = render([{ type: "table", content: [
+    { type: "tableRow", content: [cell("tableHeader", "방식"), cell("tableHeader", "장점")] },
+    { type: "tableRow", content: [cell("tableCell", "Redis ZSET", { colspan: 2 })] },
+  ] }]);
+  assert.match(html, /class="tableWrapper"[^>]*><table><tbody><tr><th[^>]*><p>방식<\/p><\/th><th[^>]*><p>장점<\/p><\/th><\/tr>/);
+  assert.match(html, /<td colSpan="2"[^>]*><p>Redis ZSET<\/p><\/td>/i);
+});
