@@ -103,17 +103,16 @@ async function renderExplore(params: Record<string, string> = {}) {
   return JSDOM.fragment(renderToStaticMarkup(await ExplorePage({ searchParams: Promise.resolve(params) })));
 }
 
-test("Explore defaults to Daily, then the largest category, and shows counts across pages", async () => {
-  const daily = await renderExplore();
-  assert.equal(query.where?.category, "Daily");
-  assert.equal(daily.querySelector('a[aria-current]')?.textContent, "Daily1");
-  assert.equal(daily.querySelector('a[href="/explore?category=R%26D"]')?.textContent, "R&D25");
-  assert.equal(daily.querySelectorAll('a[href^="/blog/"]').length, 1);
-
-  posts = fixtures.map((p) => p.category === "Daily" ? { ...p, category: "QA" } : p);
-  const fallback = await renderExplore({ category: "Unknown" });
-  assert.equal(fallback.querySelector('a[aria-current]')?.textContent, "R&D25");
-  assert.equal(fallback.querySelectorAll('a[href^="/blog/"]').length, 12);
+test("Explore defaults to every post grouped by Korean month, with counts across pages", async () => {
+  posts = fixtures.map((p, i) => i < 2 ? { ...p, publishedAt: new Date("2026-01-31T15:00:00Z") } : p);
+  const all = await renderExplore({ category: "Unknown" });
+  assert.equal(query.where?.category, undefined);
+  assert.equal(all.querySelector('a[aria-current]')?.textContent, "전체26");
+  assert.equal(all.querySelector('a[href="/explore?category=R%26D"]')?.textContent, "R&D25");
+  assert.equal(all.querySelectorAll('a[href^="/blog/"]').length, 12);
+  assert.deepEqual(Array.from(all.querySelectorAll("h2"), (h) => h.textContent), ["2026년 2월", "2026년 1월"]);
+  assert.equal(all.querySelector("section")?.querySelectorAll("li").length, 2);
+  assert.equal(all.querySelector("time")?.textContent, "1일");
 
   posts = [];
   const empty = await renderExplore();

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PixelCat } from "@/components/ui/cat-icon";
+import MusicButton from "@/components/ui/music-button";
 
 /*
   장면: "코딩하는 고양이의 방"
@@ -220,6 +221,9 @@ export default function IntroPage() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden">
       <IntroPawFall />
+      <div className="absolute right-4 top-4 z-20">
+        <MusicButton />
+      </div>
 
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-accent-purple/[0.02] via-transparent to-accent-purple/[0.03]" />
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-accent-purple/10" />

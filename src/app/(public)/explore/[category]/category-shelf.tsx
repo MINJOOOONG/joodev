@@ -414,7 +414,7 @@ export default function CategoryShelf({ category, posts, total, page, pageCount 
           style={{ color: colors.bg }}
         >
           <span className="transition-transform duration-200 group-hover:-translate-x-1">&larr;</span>
-          서재로 돌아가기
+          목록으로 돌아가기
         </Link>
 
         <div className="flex items-center gap-3">
